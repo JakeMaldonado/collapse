@@ -137,7 +137,7 @@ const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined
           :key="note.id"
           type="button"
           class="card note"
-          :class="{ active: editing && note.id === currentId }"
+          :aria-current="editing && note.id === currentId ? 'true' : undefined"
           :data-note="note.title" :disabled="saving||pending"
           @click="open(note)"
         >
@@ -182,8 +182,8 @@ const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined
 .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
 .list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .note { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
-.note:hover { border-color: var(--faint); }
-.note.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.note:enabled:hover { border-color: var(--faint); }
+.note[aria-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .note-title { font-weight: 600; }
 .note-meta { font-size: var(--text-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

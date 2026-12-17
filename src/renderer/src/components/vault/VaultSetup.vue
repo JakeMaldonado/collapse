@@ -102,7 +102,7 @@ h3 { font:normal 25px/1.15 var(--display); letter-spacing:-.02em; margin:3px 0 0
 .modes { display:flex; border-radius:10px; padding:4px; background:var(--idle-bg); }
 .modes button { font-weight:550; font-size:var(--text-s); background:none; border:none; color:var(--muted); flex:1; padding:7px 4px; border-radius:7px; cursor:pointer; }
 .modes button[aria-pressed="true"] { background:var(--panel); color:var(--accent); box-shadow:var(--shadow-1); }
-.modes button:hover { color:var(--text); }
+.modes button:enabled:hover { color:var(--text); }
 .hint { color:var(--muted); font-size:var(--text-s); margin-top:5px; }
 .hint[role="alert"] { color:var(--bad); }
 .consent { display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:var(--text-s); }

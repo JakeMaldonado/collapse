@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CollapseMark from '../CollapseMark.vue'
 defineProps<{ step: number }>()
 const labels = ['This Mac', 'Library', 'Offline maps', 'Assistant', 'Review', 'Finish']
 const trees = Array.from({length: 64}, (_, i) => {
@@ -12,11 +13,7 @@ const trees = Array.from({length: 64}, (_, i) => {
 <template>
   <aside>
     <div class="brand">
-      <svg viewBox="0 0 40 40" aria-hidden="true" width="37" height="37">
-        <circle cx="20" cy="20" r="18.5" stroke="#f2b463" stroke-width="1.4" fill="none"/>
-        <path fill="#f2b463" d="M20 3l4 13 10 4-10 3-4 14-4-14-10-3 10-4z"/>
-        <path fill="#102a28" d="M20 9v11l-3-3zm0 11 3 3-3 8z"/>
-      </svg>
+      <CollapseMark />
       Collapse
     </div>
     <ol aria-label="Setup steps">
@@ -63,6 +60,11 @@ li + li::before {content:""; position:absolute; left:13px; bottom:100%; height:c
 li span {width:27px; height:27px; display:grid; place-items:center; font:13px var(--mono); border-radius:50%; border:1px solid #58756d;}
 li[aria-current] {color:#ffda9c;}
 li[aria-current] span {color:#102a28; background:#ffcc80; border-color:#ffcc80; font-weight:700;}
+@media (prefers-reduced-motion:no-preference) {
+  li, li span {transition:color .15s, background-color .15s, border-color .15s;}
+  li[aria-current] span {animation:step-in .18s ease-out;}
+}
+@keyframes step-in {from {scale:.87} to {scale:1}}
 .done span {background:#284b43; color:#a7ebc8; border-color:transparent;}
 .valley {margin:auto -14.2% calc(clamp(22px,4vh,36px) * -1); width:128.4%; height:auto; max-height:36%; flex-shrink:0; mask-image:linear-gradient(transparent,#000 24%);}
 @media(max-height:650px){ol{margin-top:20px} .valley{max-height:32%}}

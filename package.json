@@ -1,6 +1,6 @@
 {
   "name": "collapse",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "MIT",
   "description": "Offline survival and rebuilding library for Canada, with a local model that can search it.",

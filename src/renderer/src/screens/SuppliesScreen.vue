@@ -219,7 +219,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshDate))
           <p v-if="objectNotice" class="notice warn" data-object-notice>{{ objectNotice }}</p>
           <div v-for="entry in objects" :key="entry.object.id" class="object" :data-object="entry.object.name">
             <div class="row">
-              <button type="button" class="object-name" data-toggle-object @click="openObject = openObject === entry.object.id ? null : entry.object.id">
+              <button type="button" class="object-name" data-toggle-object :aria-expanded="openObject === entry.object.id" @click="openObject = openObject === entry.object.id ? null : entry.object.id">
                 {{ entry.object.name }}
                 <span class="muted">{{ entry.breakdown ? `${entry.breakdown.components.filter((part) => !part.removed).length} of ${entry.breakdown.components.length} parts still in it` : 'no breakdown yet' }}</span>
               </button>
@@ -313,7 +313,7 @@ summary { cursor:pointer; }
 .group-name { font-weight: 650; }
 .item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 10px 18px; cursor: pointer; color: var(--text); font: inherit; }
 .item:last-child { border-bottom: 0; }
-.item:hover { background: var(--hover); }
+.item:enabled:hover { background: var(--hover); }
 .item-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .item-name { font-weight: 600; }
 .item-main .muted, .expiry { font-size: var(--text-xs); }

@@ -1,0 +1,163 @@
+/* Keep interactions brief. Only the control changes, so neighbouring hit targets stay put. */
+:root {
+  --response: 135ms;
+  --settle: cubic-bezier(.2, .75, .25, 1);
+  --tint: color-mix(in srgb, var(--accent) 8%, transparent);
+  --selection: color-mix(in srgb, var(--accent-soft) 65%, var(--panel));
+  --engaged: color-mix(in srgb, var(--accent) 25%, transparent);
+  --outline: var(--accent);
+  --focus: color-mix(in srgb, var(--outline) 24%, transparent);
+}
+:where(.hero, .reserve, .options, .sidebar) { --outline: #ffcf92; }
+
+#app :where(button:not(.nav,.status), summary, a[href], input, select, textarea, .composer, .route-row,
+             .reserve, .lbc-marker span, label:has(> input:is([type=checkbox],[type=radio]))) {
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--response);
+  transition-timing-function: var(--settle);
+}
+
+/* A keyboard ring stands clear of the selected border. Inset on flush, clipped rows. */
+#app :where(button:not(.nav,.status), summary, a[href], input, select, textarea):focus-visible {
+  outline: 2px solid var(--outline);
+  outline-offset: 2px;
+}
+#app :is(.card.flush, .history, .maplibregl-ctrl) button:focus-visible,
+#app :is(.topic-head, .hit, button.item, .item-row, [data-local-result]):focus-visible {
+  outline-offset: -3px;
+}
+#app .composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--outline);
+  outline-offset: 1px;
+}
+#app .composer textarea:focus-visible { outline: none; }
+
+/* Button hierarchy. Keep selection legible through hover and press. */
+#app .btn:enabled:not(.primary,.quiet,.danger,.gold,.outline,[aria-pressed=true],[aria-expanded=true],[data-reserve]):hover {
+  background-color: color-mix(in srgb, var(--panel) 93%, var(--accent));
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--line-strong));
+}
+#app .btn:enabled:not(.quiet):hover { box-shadow: 0 2px 5px #081c191c; }
+#app .btn.primary:enabled:hover { box-shadow: 0 2px 6px #081c192b; }
+#app .btn.quiet:not(.danger,.delete,[aria-expanded=true]):enabled:hover { background-color: var(--tint); color: var(--accent); }
+#app :is(.hero,.reserve) .btn:enabled:hover { background-color: #ffe2b7; color: #122724; }
+#app :is(.hero,.reserve) .btn:enabled:active { background-color: #edb873; color: #122724; }
+#app .hero .btn.outline:enabled:hover { background-color: #28524c; border-color: #b7d3c7; color: white; }
+#app .hero .btn.outline:enabled:active { background-color: #0b2925; color: white; }
+#app :is(.templates, .choice, .modes) button:enabled[aria-pressed=true],
+#app .tools button:enabled[aria-expanded=true],
+#app :is(button.entry, button.note)[aria-current=true] {
+  background-color: var(--selection);
+  border-color: var(--accent);
+}
+#app .modes button:enabled[aria-pressed=true] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#app :is(.choice,.templates,.modes,.tools) button:enabled:is([aria-pressed=true],[aria-expanded=true]):hover,
+#app :is(button.entry,button.note):enabled[aria-current=true]:hover {
+  background-color: color-mix(in srgb, var(--selection) 92%, var(--accent));
+}
+
+/* Rows, cards, disclosures and small text actions. Never make a static chip look clickable. */
+#app :is(button.card,.entry,.starter):enabled:hover {
+  background-color: color-mix(in srgb, var(--panel) 96%, var(--accent));
+  border-color: var(--accent);
+  box-shadow: var(--shadow-2);
+}
+#app :is(button.entry,button.note):enabled[aria-current=true] { box-shadow: inset 3px 0 var(--accent); }
+#app :is(.item-row,.object-name,.topic-head,.hit,.link,.result,button.item,.open,[data-local-result],.modes button):enabled:hover,
+#app .route-row:has(.show-route:focus-visible), #app summary:not(.btn):hover {
+  background-color: var(--tint);
+}
+#app :is([data-topic-toggle],[data-local-result],[data-toggle-object],[data-needs]):enabled[aria-expanded=true],
+#app details[open] > summary.btn { background-color: var(--selection); color: var(--accent); }
+#app :is([data-topic-toggle],[data-local-result],[data-toggle-object],[data-needs]):enabled[aria-expanded=true]:hover,
+#app details[open] > summary.btn:hover { background-color: var(--accent-soft); }
+#app details[open] > summary::marker { color: var(--accent); }
+#app :is(summary:not(.btn), .show-route, .inline, .link, a[href]):not(:disabled):hover { color: var(--accent); }
+#app :is(a[href], .inline, .link, [data-open-setup]) { text-underline-offset: 3px; }
+#app a[href]:hover { text-decoration-thickness: 2px; }
+#app .shortage:hover { color: #ffefda; border-bottom-color: currentColor; }
+#app [data-open-setup]:hover { color: white; }
+
+/* Form states. The whole label can be activated, including the space beside the check. */
+#app select:enabled, #app input:is([type=checkbox],[type=radio]):enabled { cursor: pointer; }
+#app input:is([type=checkbox],[type=radio]) { accent-color: var(--outline); }
+#app label:has(> input:is([type=checkbox],[type=radio]):enabled) { cursor: pointer; }
+#app label:has(> input:is([type=checkbox],[type=radio]):enabled):hover {
+  background-color: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--engaged);
+}
+#app label:has(> input:checked:enabled):hover { background-color: var(--selection); }
+#app .options label:has(> input:checked) { color: #ffda9c; }
+#app .options label:has(> input:enabled):hover { background-color: var(--sidebar-hover); }
+#app :is(.field:enabled:not(:focus,[readonly]), .composer:not(:focus-within), .controls label:has(select:enabled)):hover {
+  border-color: color-mix(in srgb, var(--line-strong) 35%, var(--accent));
+}
+#app select[data-provider]:enabled:hover { color: var(--accent); }
+#app :is(.field, select):enabled:focus { border-color: var(--accent); }
+
+/* MapLibre positions its own markers and waypoints. Only change the ink. */
+#app .lbc-marker:is(:hover,:focus-visible) span,
+#app .lbc-waypoint:is(:hover,:focus-visible) {
+  background-color: var(--panel);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--engaged);
+}
+#app .lbc-marker:enabled:active span, #app .lbc-waypoint:enabled:active {
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+#app .lbc-waypoint:active { cursor: grabbing; }
+#app :is(.maplibregl-ctrl-group button,.maplibregl-ctrl-attrib-button):enabled:hover { background-color: #f5e6d3; }
+#app .maplibregl-ctrl :focus-visible { --outline: #95431a; }
+
+/* Press feedback uses an inset layer. It works with solid fills and translucent panels. */
+#app button:enabled:not(.nav,.status,.lbc-marker,.lbc-waypoint):not([aria-disabled=true]):active,
+#app :is(summary,a[href]):not([aria-disabled=true]):active,
+#app label:has(> input:is([type=checkbox],[type=radio]):enabled):active {
+  box-shadow: inset 0 1px 3px #09232123, inset 0 0 0 2px var(--engaged);
+  transition-duration: 45ms;
+}
+#app .btn:enabled:not(.primary,.danger,.outline,.gold,[data-reserve]):active {
+  background-color: color-mix(in srgb, var(--panel) 82%, var(--accent));
+}
+#app .btn.primary:enabled:active { background-color: color-mix(in srgb, var(--accent) 88%, black); }
+#app .btn.danger:enabled:active { background-color: var(--bad); color: var(--panel); }
+#app :is(button, select, input, textarea):is(:disabled,[aria-disabled=true]),
+#app label:has(> input:disabled) {
+  cursor: not-allowed;
+  transition: none;
+}
+#app :is(button:not(.btn), select, input, textarea):disabled { opacity: .65; }
+#app .btn:is(:disabled,[aria-disabled=true]) {
+  background: var(--idle-bg);
+  color: var(--faint);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* These run just once. Keep text and map geometry still when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  .topic-name::before { transition: transform 160ms var(--settle); }
+  .today .link span, .starter-top svg:last-child, .options [data-open-setup] span {
+    transition: translate var(--response) var(--settle);
+  }
+  .today .link:hover span, .starter:hover .starter-top svg:last-child, .options [data-open-setup]:hover span {
+    translate: 2px -2px;
+  }
+  dialog[open] { animation: present-dialog 185ms var(--settle); }
+  dialog[open]::backdrop, .history-box[open] .history, .map-screen .floating.side,
+  .map-screen .floating.picked { animation: present-panel 155ms ease-out; }
+}
+@keyframes present-dialog { from { opacity: 0; translate: 0 6px; } }
+@keyframes present-panel { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

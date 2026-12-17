@@ -107,8 +107,7 @@ p {color:var(--muted);}
 .choice,.regions label {display:flex; align-items:center; gap:12px; padding:11px 14px;}
 input:is([type=checkbox],[type=radio]) {margin:0; width:16px; height:16px; flex:none; accent-color:var(--accent);}
 label {cursor:pointer;}
-label:hover {background:var(--hover);}
-.disabled {opacity:.7; cursor:default;}
+label:has(input:disabled) {opacity:.7;cursor:not-allowed;}
 label.chosen {background:var(--accent-soft); border-color:var(--accent);}
 label.chosen p {color:var(--text);}
 .size {font:13px var(--mono); margin-left:auto; white-space:nowrap;}

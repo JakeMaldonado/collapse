@@ -54,8 +54,11 @@ const count = computed(() => props.draft?.waypoints.length ?? 0)
     <h2 class="card-title saved">Saved routes</h2>
     <p v-if="routes.length === 0" class="muted">No routes saved yet.</p>
     <div v-for="route in routes" :key="route.id" class="route-row" :data-route="route.name" @click="emit('show', route)">
-      <span class="row-title">{{ route.name }}</span>
-      <span class="muted">{{ route.waypoints.length }} waypoints · {{ length(totalKm(route.waypoints)) }}</span>
+      <button type="button" class="show-route" data-show-route :aria-current="draft?.id === route.id ? 'true' : undefined"
+        @click.stop="emit('show', route)">
+        <span class="row-title">{{ route.name }}</span>
+        <span class="muted">{{ route.waypoints.length }} waypoints · {{ length(totalKm(route.waypoints)) }}</span>
+      </button>
       <span class="actions">
         <button type="button" class="btn small" data-rename-route @click.stop="emit('show', route)">Rename</button>
         <button type="button" class="btn small danger" data-delete-route @click.stop="emit('delete', route)">Delete</button>
@@ -80,6 +83,8 @@ const count = computed(() => props.draft?.waypoints.length ?? 0)
 .field { display: block; margin-bottom: 8px; resize: none; }
 .route-row { display: flex; flex-direction: column; gap: 3px; padding: 10px 6px; margin: 0 -6px; border-top: 1px solid var(--line); cursor: pointer; border-radius: var(--radius-s); }
 .route-row:hover { background: var(--hover); }
+.show-route { display:flex; flex-direction:column; gap:3px; background:none; border:0; text-align:left; padding:0; cursor:pointer; }
+.show-route[aria-current] { color:var(--accent); }
 .row-title { font-weight: 600; overflow-wrap: anywhere; }
 .total { font-weight: 650; margin: 4px 0 8px; }
 .waypoints { list-style: none; margin: 0; padding: 0; }

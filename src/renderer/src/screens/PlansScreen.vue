@@ -241,7 +241,7 @@ watch(planToOpen, async (id) => {
           <button type="button" class="btn primary" data-start-checklist @click="builder = { plan: null }">Create a checklist <AppIcon name="send" :size="16"/></button>
           <button type="button" class="btn quiet" @click="goTo('ask')">Use Ask for a suggestion</button>
         </p>
-        <button v-for="entry in plans" :key="entry.id" type="button" class="entry" :class="{ on: entry.id === plan?.id }" :data-plan="entry.id" @click="open(entry.id)">
+        <button v-for="entry in plans" :key="entry.id" type="button" class="entry" :aria-current="entry.id === plan?.id ? 'true' : undefined" :data-plan="entry.id" @click="open(entry.id)">
           <span class="entry-title">{{ entry.title }}</span>
           <span class="muted">{{ entry.done }} of {{ entry.tasks }} done<template v-if="entry.place"> · {{ entry.place }}</template></span>
         </button>
@@ -349,7 +349,7 @@ watch(planToOpen, async (id) => {
 .share-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-s); cursor: pointer; }
 .entry { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; cursor: pointer; color: var(--text); font: inherit; box-shadow: var(--shadow-1); }
 .entry:hover { border-color: var(--line-strong); }
-.entry.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.entry[aria-current] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .entry-title { font-weight: 650; }
 .list .empty { padding: 20px 16px; font-size: var(--text-s); }
 .plan-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }

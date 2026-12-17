@@ -386,11 +386,11 @@ watch(mapRequest, (request) => {
     </div>
 
     <div class="tools">
-      <button type="button" class="btn" :class="{ on: panel === 'pins' }" data-panel="pins" @click="panel = panel === 'pins' ? null : 'pins'">Pins ({{ pins.length }})</button>
-      <button type="button" class="btn" :class="{ on: panel === 'layers' }" data-panel="layers" @click="panel = panel === 'layers' ? null : 'layers'">Layers</button>
+      <button type="button" class="btn" :aria-expanded="panel === 'pins'" data-panel="pins" @click="panel = panel === 'pins' ? null : 'pins'">Pins ({{ pins.length }})</button>
+      <button type="button" class="btn" :aria-expanded="panel === 'layers'" data-panel="layers" @click="panel = panel === 'layers' ? null : 'layers'">Layers</button>
       <button v-if="draft && draft.waypoints.length>1" type="button" class="btn" @click="fitRoute">Fit route</button>
-      <button type="button" class="btn" :class="{ on: panel === 'routes' }" data-panel="routes" @click="panel = panel === 'routes' ? null : 'routes'">Routes ({{ routes.length }})<span v-if="routeDraft.recovered.value"> · Draft</span></button>
-      <button type="button" class="btn" :class="{ on: panel === 'maps' }" data-panel="maps" @click="panel = panel === 'maps' ? null : 'maps'">Maps</button>
+      <button type="button" class="btn" :aria-expanded="panel === 'routes'" data-panel="routes" @click="panel = panel === 'routes' ? null : 'routes'">Routes ({{ routes.length }})<span v-if="routeDraft.recovered.value"> · Draft</span></button>
+      <button type="button" class="btn" :aria-expanded="panel === 'maps'" data-panel="maps" @click="panel = panel === 'maps' ? null : 'maps'">Maps</button>
       <button type="button" class="btn" data-print-map :disabled="!config || printing" @click="printView">Print map</button>
     </div>
 
@@ -526,7 +526,7 @@ watch(mapRequest, (request) => {
 .hint { margin-top: 6px; padding: 8px 12px; font-size: var(--text-xs); color: var(--muted); }
 .tools { position: absolute; z-index: 4; top: 12px; right: 12px; display: flex; gap: 6px; }
 .tools .btn { background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px); box-shadow: var(--shadow-1); }
-.tools .btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.tools .btn[aria-expanded=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .side { position: absolute; z-index: 4; top: 56px; right: 12px; bottom: 12px; width: 300px; overflow: auto; padding: 8px 14px 14px; }
 .side .card-title { margin: 10px 0 6px; }
 .layers-note { padding: 6px 4px 0; }

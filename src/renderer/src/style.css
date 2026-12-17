@@ -122,14 +122,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: var(--text-m); font-weight: 550; cursor: pointer; white-space: nowrap;
   box-shadow: var(--shadow-1); transition: background 0.12s, border-color 0.12s;
 }
-.btn:hover { background: var(--panel-2); border-color: var(--faint); }
-.btn:active { background: var(--pressed); }
+.btn:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--panel-2); border-color: var(--faint); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.primary:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn.quiet { background: none; border-color: transparent; box-shadow: none; color: var(--muted); }
-.btn.quiet:hover { background: var(--hover); color: var(--text); }
+.btn.quiet:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--hover); color: var(--text); }
 .btn.danger { color: var(--bad); }
-.btn.danger:hover { background: var(--bad-bg); border-color: var(--bad); }
+.btn.danger:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--bad-bg); border-color: var(--bad); }
 .btn.small { height: 26px; padding: 0 10px; font-size: var(--text-s); }
 .btn:disabled, .btn[aria-disabled='true'] {
   background: var(--idle-bg); border-color: transparent; color: var(--faint);

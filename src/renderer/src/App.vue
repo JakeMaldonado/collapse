@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import CollapseMark from './components/CollapseMark.vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { HelperReport } from '../../shared/types'
 import { offlineStatus } from './offlineStatus'
 import AppIcon from './components/AppIcon.vue'
@@ -47,6 +48,19 @@ let stopMapEvents: (() => void) | null = null
 let stopUnitsEvents: (() => void) | null = null
 const guide = ref<InstanceType<typeof SetupGuide> | null>(null)
 const optionsOpen = ref(false)
+const optionsButton = ref<HTMLButtonElement | null>(null)
+
+async function toggleOptions() {
+  optionsOpen.value = !optionsOpen.value
+  if (!optionsOpen.value) return
+  await nextTick()
+  document.getElementById('collapse-options')?.scrollIntoView({ block: 'nearest' })
+}
+
+function closeOptions() {
+  optionsOpen.value = false
+  optionsButton.value?.focus()
+}
 const changedElsewhere = ref(false)
 const incomplete=ref('')
 const stopIncomplete=window.lbc.onIncomplete?.(text=>{incomplete.value=text})
@@ -87,13 +101,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="shell">
-    <nav class="sidebar">
+    <nav class="sidebar" aria-label="Collapse">
       <div class="brand">
-        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
-          <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-width="1.4" fill="none"/>
-          <path fill="currentColor" d="M20 3l4 13 10 4-10 3-4 14-4-14-10-3 10-4z"/>
-          <path fill="#102a28" d="M20 9v11l-3-3zm0 11 3 3-3 8z"/>
-        </svg>
+        <CollapseMark />
         <div>
           <div class="name">Collapse</div>
           <div class="sub">{{ coverage === 'Canada' ? coverage : 'Canada + US' }}</div>
@@ -113,10 +123,12 @@ onBeforeUnmount(() => {
           <span>{{ item.screen.label }}</span>
         </button>
       </template>
-      <button class="nav" data-options :aria-expanded="optionsOpen" @click="optionsOpen = !optionsOpen">
+      <button ref="optionsButton" class="nav" data-options :aria-expanded="optionsOpen"
+        :aria-controls="optionsOpen ? 'collapse-options' : undefined"
+        @click="toggleOptions" @keydown.esc="closeOptions">
         <AppIcon name="settings"/><span>Options</span>
       </button>
-      <OptionsPanel v-if="optionsOpen" @setup="guide?.open()" />
+      <OptionsPanel v-if="optionsOpen" id="collapse-options" @keydown.esc="closeOptions" @setup="guide?.open()" />
       <button class="status" data-status :title="'Open Content to see each helper'" @click="currentId = 'content'">
         <span class="dot" :class="overall.state"></span>
         <span>{{ overall.text }}</span>
@@ -155,18 +167,48 @@ onBeforeUnmount(() => {
 <style scoped>
  .shell { display:grid;grid-template-columns:218px minmax(0,1fr);height:100%; }
 .sidebar { background:var(--sidebar); color:var(--sidebar-text);padding:29px 14px 16px;display:flex;flex-direction:column;overflow:auto;gap:3px; }
-.brand {display:flex;align-items:center;gap:11px;padding:0 8px 24px; border-bottom:1px solid #ffffff1a; margin:0 0 6px;}
-.mark {color:#f2b463;width:38px;height:38px;}
+.brand {display:flex;align-items:center;gap:10px;padding:0 8px 24px; border-bottom:1px solid #ffffff1a; margin:0 0 6px;}
 .name {font:normal 26px/1 var(--display);letter-spacing:-.035em;color:#fff5de;}
 .sub,.group {font:550 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--sidebar-muted);}
 .sub {margin-top:6px;}
 .group {padding:18px 12px 5px;}
 .divider {border-top:1px solid #ffffff1a;margin:15px 8px 12px;}
 .nav,.status {display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;border-radius:9px;cursor:pointer;padding:10px 12px;min-height:38px;font-weight:500;}
+.nav {position:relative;}
 .nav svg {color:var(--sidebar-muted);flex-shrink:0;}
-.nav:hover,.status:hover {background:var(--sidebar-hover);}
+.nav::before {
+  content:""; position:absolute; left:0; width:3px; height:52%; border-radius:8px;
+  background:#ffca7d; opacity:0; scale:1 .35;
+}
+.nav.active::before {opacity:1; scale:1;}
+.nav[data-options]::after {
+  content:""; width:6px; height:6px; margin:0 5px 3px auto;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; rotate:45deg;
+}
+.nav[data-options][aria-expanded=true]::after {rotate:225deg; margin-block:3px 0;}
+.nav[aria-expanded=true] {background:#86cfb51c; color:#b5ebd2;}
+.nav:hover,.status:hover {background:var(--sidebar-hover); color:#fff5de;}
+.nav:hover svg,.nav[aria-expanded=true] svg {color:inherit;}
+.nav[aria-expanded=true]:hover {background:#86cfb52c;}
 .nav.active {color:#ffda9c;background:var(--sidebar-active);}
 .nav.active svg {color:#ffcc80;}
+.nav.active:hover {background:color-mix(in srgb, var(--sidebar-active), #ffca7d 9%);}
+.status:hover {border-color:#aadac16b;}
+.sidebar :is(.nav,.status):active {background:#ffffff28; color:white; box-shadow:inset 0 1px 3px #0003;}
+.sidebar :is(.nav,.status):focus-visible {outline:2px solid #ffca7d;outline-offset:2px;}
+#collapse-options {scroll-margin-bottom:12px;}
+@media (prefers-reduced-motion:no-preference) {
+  .nav,.status {transition:background-color .15s, color .15s, box-shadow .12s, border-color .15s;}
+  .nav svg {transition:color .14s, translate .16s ease-out;}
+  .nav:hover:not(.active) svg {translate:2px;}
+  .nav::before {transition:opacity .14s, scale .18s ease-out;}
+  .nav::after {transition:rotate .18s ease-out;}
+  .sidebar :is(.nav,.status):active {transition-duration:55ms;}
+  .main {animation:screen-in .18s ease-out;}
+  #collapse-options {animation:options-in .16s ease-out;}
+}
+@keyframes screen-in {from {opacity:.64} to {opacity:1}}
+@keyframes options-in {from {opacity:0; translate:0 -4px} to {opacity:1; translate:0 0}}
 .nav[data-options] {margin-top:auto;}
 .status {border:1px solid #ffffff24;gap:10px;padding:12px;font-size:12px;color:var(--sidebar-text);}
 .status .dot.healthy {background:#8fdcb1}

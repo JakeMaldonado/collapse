@@ -1,4 +1,4 @@
-# Collapse
+# <img src="build/icon.png" alt="" width="54" align="center"> Collapse
 
 A desktop reference library and planning tool for Apple Silicon Macs. Download books, maps and local models while connected, then search, read, ask questions and edit plans without internet access. The default setup requires no Collapse account or cloud service.
 
