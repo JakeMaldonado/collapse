@@ -1,0 +1,98 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: grocery-store
+name: Grocery store
+aliases:
+- grocery store
+- grocery
+- supermarket
+- food store
+- convenience store
+- corner store
+status: draft
+sources: []
+hazards:
+- Rotting food in coolers and freezers breeds mould and gives off foul gas. Do not open them in a closed space.
+- Bulging, leaking or badly rusted cans can carry botulism. Leave them.
+- Rodents will have been at loose food; anything they have touched can carry disease.
+zones:
+- name: Centre aisles
+  where: The dry-goods shelves in the middle of the store.
+  items:
+  - name: Canned food
+    use: Ready-to-eat calories, protein and vegetables
+    priority: critical
+    category: food
+    shelf_life: Often sound for years past the date if the can is not bulging, leaking or rusted through.
+  - name: Rice, dried beans, lentils and pasta
+    use: Staple calories that store well
+    priority: critical
+    category: food
+    shelf_life: White rice and dried beans keep for many years if dry and sealed from pests.
+  - name: Salt and sugar
+    use: Preserving food, rehydration drink, seasoning
+    priority: critical
+    category: food
+    shelf_life: Indefinite if kept dry.
+  - name: Cooking oil and shortening
+    use: Dense calories and cooking
+    priority: important
+    category: food
+    shelf_life: Goes rancid in a year or two; smell it.
+  - name: Flour, oats and baking supplies
+    use: Baking and porridge
+    priority: important
+    category: food
+    shelf_life: Whole-grain flour goes rancid within months; white flour lasts longer.
+  - name: Honey
+    use: Sweetener that does not spoil; wound dressing in need
+    priority: useful
+    category: food
+    shelf_life: Indefinite.
+  - name: Bottled water
+    use: Safe drinking water
+    priority: critical
+    category: water
+- name: Household aisle
+  where: Usually a side aisle with cleaning and paper goods.
+  items:
+  - name: Unscented bleach
+    use: Disinfecting water and surfaces
+    priority: critical
+    category: water
+    shelf_life: Loses about a fifth of its strength each year.
+    hazards: Never mix with ammonia or acids.
+  - name: Matches, lighters and candles
+    use: Fire and light
+    priority: critical
+    category: fire-fuel
+  - name: Garbage bags, foil and plastic wrap
+    use: Waterproofing, water collection, food storage
+    priority: important
+    category: materials
+  - name: Soap and detergent
+    use: Hygiene
+    priority: important
+    category: hygiene
+- name: Pharmacy and baby aisle
+  where: Near the front or along one wall.
+  items:
+  - name: Infant formula
+    use: Feeding babies who cannot be breastfed
+    priority: important
+    category: food
+    shelf_life: Do not use much past its date; nutrients degrade.
+  - name: First-aid supplies and pain tablets
+    use: Basic wound care and pain relief
+    priority: important
+    category: medical
+- name: Back of the store
+  where: Stock room, loading dock and staff area behind the swinging doors.
+  items:
+  - name: Unopened cases on pallets
+    use: The same goods in bulk and less picked over
+    priority: critical
+    category: food
+  - name: Carts, hand trucks and crates
+    use: Moving what you find
+    priority: useful
+    category: tools

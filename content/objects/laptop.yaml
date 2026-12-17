@@ -1,0 +1,81 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: laptop
+name: Laptop computer
+status: draft
+sources: []
+aliases:
+- laptop
+- notebook computer
+- MacBook
+- ThinkPad
+- Chromebook
+hazards:
+- Lithium battery packs can catch fire or explode if punctured, crushed, shorted or overheated. A burning cell gives
+  off toxic smoke.
+variants: []
+components:
+- name: Lithium-ion battery pack
+  material: Lithium-ion cells, about 40 to 100 watt-hours
+  quantity: 1
+  uses:
+  - Portable power, only with the correct charger and protection circuit
+  tools:
+  - Small screwdrivers
+  - Plastic pry tool
+  difficulty: moderate
+  category: power
+  hazards: Never puncture, bend or short the cells. Do not charge a swollen pack.
+- name: Power adapter
+  material: AC to DC supply, usually 19 to 20 V
+  quantity: 1
+  uses:
+  - DC supply where mains power exists
+  tools: []
+  difficulty: easy
+  category: power
+- name: Speakers and hard-drive magnets
+  material: Small strong magnets
+  quantity: 4
+  uses:
+  - Magnetising a needle for a compass
+  - Holding tools
+  tools:
+  - Small screwdrivers
+  difficulty: moderate
+  category: tools
+- name: Cooling fan
+  material: Small 5 V brushless fan
+  quantity: 1
+  uses:
+  - Ventilation for a stove draft or drying rack, from a USB supply
+  tools:
+  - Small screwdrivers
+  difficulty: easy
+  category: power
+- name: Screen
+  material: LCD panel with backlight and plastic diffuser sheets
+  quantity: 1
+  uses:
+  - Fresnel-like diffuser sheets have little use; the panel itself is not repairable in the field
+  tools:
+  - Small screwdrivers
+  difficulty: moderate
+  category: materials
+  hazards: Older screens contain a mercury backlight tube; do not break it.
+- name: Screws and small hardware
+  material: Steel screws, hinges, brackets
+  quantity: 40
+  uses:
+  - Small repairs
+  tools:
+  - Small screwdrivers
+  difficulty: easy
+  category: materials
+- name: The working computer itself
+  material: Storage, screen and keyboard
+  quantity: 1
+  uses:
+  - Running this library and reading documents, which is worth far more than its parts
+  tools: []
+  difficulty: easy
+  category: other

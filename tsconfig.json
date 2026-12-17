@@ -1,0 +1,47 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": [
+      "node"
+    ],
+    "noEmit": true
+  },
+  "include": [
+    "src/shared",
+    "src/setup",
+    "src/main",
+    "src/preload",
+    "tests",
+    "*.ts"
+  ],
+  "exclude": [
+    "tests/blockComponents.test.ts",
+    "tests/publicScreen.test.ts",
+    "tests/welcome.test.ts",
+    "tests/vaultScreen.test.ts",
+    "tests/vaultStaleScreen.test.ts",
+    "tests/mapComponents.test.ts",
+    "tests/mapView.test.ts",
+    "tests/routesSaveIpc.test.ts",
+    "tests/routesPanelClosed.test.ts",
+    "tests/routesComponent.test.ts",
+    "tests/suppliesComponents.test.ts",
+    "tests/searchPlanComponent.test.ts",
+    "tests/salvageComponents.test.ts",
+    "tests/fieldGuideComponents.test.ts",
+    "tests/peopleComponents.test.ts",
+    "tests/askHistoryComponents.test.ts",
+    "tests/askHistoryFollowUp.test.ts",
+    "tests/planPrintComponents.test.ts",
+    "tests/planDelivery.test.ts",
+    "tests/questionBar.test.ts",
+    "tests/syncComponents.test.ts"
+  ]
+}

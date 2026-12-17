@@ -1,0 +1,31 @@
+name = "collapse-sync"
+main = "src/publicWorker.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "PILOT"
+class_name = "PublicVault"
+
+[[migrations]]
+tag = "public-v1"
+new_sqlite_classes = ["PublicVault"]
+
+[[ratelimits]]
+name = "TRAFFIC"
+namespace_id = "912018"
+simple = { limit = 60, period = 10 }
+
+[[ratelimits]]
+name = "REGISTRATION"
+namespace_id = "912019"
+simple = { limit = 4, period = 60 }
+
+[[ratelimits]]
+name = "REGION"
+namespace_id = "912020"
+simple = { limit = 24, period = 60 }

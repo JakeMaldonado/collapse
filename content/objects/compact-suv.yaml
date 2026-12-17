@@ -1,0 +1,208 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: compact-suv
+name: Compact SUV
+status: draft
+sources: []
+aliases:
+- compact SUV
+- SUV
+- RAV4
+- Toyota RAV4
+- CR-V
+- Honda CR-V
+- Ford Escape
+- Nissan Rogue
+- Subaru Forester
+- crossover
+hazards:
+- Airbags can fire when wiring is cut. Disconnect the 12 V battery and wait ten minutes before working inside the
+  cabin or steering column.
+- Fuel vapour ignites easily. No flame or sparks near the tank or fuel lines.
+variants:
+- match:
+  - hybrid
+  - prime
+  - plug-in
+  - electric
+  - EV
+  note: Hybrid and electric versions carry a high-voltage traction battery, usually under the rear seat or floor,
+    with orange cables. It can kill. Do not open it or cut orange cables.
+  components:
+  - name: High-voltage traction battery
+    material: Nickel-metal hydride or lithium cells, 200 V or more
+    quantity: 1
+    uses:
+    - Large energy store, only for someone trained to handle it
+    tools:
+    - Insulated tools and gloves rated for high voltage
+    difficulty: hard
+    category: power
+    hazards: Lethal voltage even when the car is off. Leave it unless you are trained.
+components:
+- name: 12 V lead-acid battery
+  material: Lead plates in sulphuric acid, about 45 to 70 amp-hours
+  quantity: 1
+  uses:
+  - Runs 12 V lights, radios and chargers
+  - Starting another engine
+  tools:
+  - 10 mm wrench
+  difficulty: easy
+  category: power
+  hazards: Acid burns skin and eyes. Charging gives off explosive hydrogen; keep sparks away and ventilate.
+- name: Alternator
+  material: Copper windings, steel, rectifier
+  quantity: 1
+  uses:
+  - Generator for a wind or water turbine or a pedal rig, to charge 12 V batteries
+  tools:
+  - Socket set
+  - Pry bar
+  difficulty: moderate
+  category: power
+- name: Wiring harness
+  material: Insulated copper wire, many gauges
+  quantity: 1
+  uses:
+  - Electrical wiring
+  - Snare wire
+  - Lashing and binding
+  tools:
+  - Side cutters
+  - Screwdrivers
+  difficulty: moderate
+  category: materials
+  hazards: Cut only with the 12 V battery disconnected.
+- name: Headlight and interior bulbs
+  material: Halogen or LED lamps, 12 V
+  quantity: 8
+  uses:
+  - 12 V lighting
+  tools:
+  - Screwdriver
+  difficulty: easy
+  category: power
+- name: Fuses and relays
+  material: Blade fuses, relays
+  quantity: 30
+  uses:
+  - Protecting home-made 12 V circuits
+  tools:
+  - Fuse puller or pliers
+  difficulty: easy
+  category: power
+- name: Mirrors
+  material: Glass mirror
+  quantity: 3
+  uses:
+  - Signal mirror
+  - Starting a fire is not practical with a flat mirror
+  tools:
+  - Screwdriver
+  - Pry tool
+  difficulty: easy
+  category: comms
+  hazards: Glass edges cut.
+- name: Seat belts
+  material: Polyester webbing, about 3 m each
+  quantity: 5
+  uses:
+  - Straps, slings, harness, tow strap for light loads
+  tools:
+  - Knife
+  difficulty: easy
+  category: materials
+- name: Seat foam and upholstery
+  material: Polyurethane foam, fabric or leather
+  quantity: 5
+  uses:
+  - Insulation for bedding and clothing
+  - Padding
+  tools:
+  - Knife
+  difficulty: easy
+  category: shelter
+  hazards: Foam gives off toxic smoke if it burns.
+- name: Tires
+  material: Rubber, steel belts
+  quantity: 5
+  uses:
+  - Sandal soles
+  - Fuel for a signal fire with thick black smoke
+  - Buckets and planters cut from sidewalls
+  tools:
+  - Jack
+  - Lug wrench
+  - Sharp knife or saw
+  difficulty: moderate
+  category: materials
+  hazards: Burning tires give off toxic smoke.
+- name: Fuel in the tank
+  material: Gasoline, up to about 55 L
+  quantity: 1
+  uses:
+  - Fuel for engines and stoves made for gasoline
+  tools:
+  - Hose
+  - Fuel can
+  difficulty: moderate
+  category: fire-fuel
+  unit: tank
+  hazards: Highly flammable. Modern tanks have anti-siphon valves; do not use your mouth to start a siphon. Gasoline
+    goes stale within a year or so.
+- name: Engine oil and coolant
+  material: Motor oil; ethylene glycol coolant
+  quantity: 1
+  uses:
+  - 'Oil: lubricant and rust protection'
+  - 'Coolant: antifreeze for another engine only'
+  tools:
+  - Drain pan
+  - Wrench
+  difficulty: moderate
+  category: materials
+  unit: set
+  hazards: Coolant tastes sweet and is poisonous to people and animals.
+- name: Jack, lug wrench and spare
+  material: Steel tools; full or compact spare tire
+  quantity: 1
+  uses:
+  - Lifting
+  - Lever and wrench
+  - Spare tire
+  tools: []
+  difficulty: easy
+  category: tools
+  unit: set
+- name: Glass
+  material: Tempered side glass; laminated windshield
+  quantity: 6
+  uses:
+  - Cold frame or window (windshield)
+  - Scraper and cutting edge from laminated glass
+  tools:
+  - Screwdrivers
+  - Pry bar
+  difficulty: hard
+  category: materials
+  hazards: Tempered glass shatters into small pieces; laminated glass cuts.
+- name: Body panels and hood
+  material: Sheet steel or aluminum
+  quantity: 6
+  uses:
+  - Roofing, sled, stove shielding, cooking surface after burning off paint
+  tools:
+  - Wrenches
+  - Hacksaw or cold chisel
+  difficulty: hard
+  category: materials
+  hazards: Cut edges are sharp. Burn off paint outdoors.
+- name: Floor mats and carpet
+  material: Rubber, carpet
+  quantity: 4
+  uses:
+  - Ground insulation
+  - Door or window covering
+  tools: []
+  difficulty: easy
+  category: shelter

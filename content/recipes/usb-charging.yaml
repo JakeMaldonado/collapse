@@ -1,0 +1,30 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: usb-charging
+name: Charging small devices from a vehicle battery
+status: draft
+sources: []
+makes: Power for phones, radios, lights and other USB devices
+inputs:
+- need: A 12 V battery
+  accepts:
+  - 12 V lead-acid battery
+  - 12 V battery
+  - car battery
+  - vehicle battery
+- need: A 12 V to USB adapter
+  accepts:
+  - USB car charger
+  - 12 V USB adapter
+  - cigarette lighter USB charger
+- need: Wire and a fuse, or the vehicle socket itself
+  accepts:
+  - wiring harness
+  - fuses and relays
+  - 12 V socket
+  - wire
+tools:
+- Pliers
+summary: Use the vehicle socket if the vehicle is intact. Otherwise wire a 12 V socket to the battery through a
+  fuse. Never connect a USB device straight to 12 V.
+hazards:
+- Connecting a 5 V device directly to 12 V destroys it and can start a fire.

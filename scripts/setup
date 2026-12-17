@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Sets up Collapse: installs the tools it needs, then hands over to the setup CLI.
+# Safe to run again. See `scripts/setup --help`.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OS_NAME="${LBC_OS_OVERRIDE:-$(uname -s)}"
+BREW_TOOLS=(node ollama pmtiles)
+# Where Homebrew lives when it is not on PATH. Tests set this empty to simulate a Mac without it.
+BREW_CANDIDATES="${LBC_BREW_CANDIDATES-/opt/homebrew/bin/brew /usr/local/bin/brew}"
+did=()
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+ensure_homebrew() {
+  # A non-login shell may not have Homebrew on PATH even when it is installed.
+  if ! have brew; then
+    for candidate in $BREW_CANDIDATES; do
+      if [ -x "$candidate" ]; then eval "$("$candidate" shellenv)"; break; fi
+    done
+  fi
+  if have brew; then return; fi
+  if [ ! -t 0 ]; then
+    echo "Homebrew is not installed and this is not an interactive terminal, so it cannot be installed here." >&2
+    echo "Install it first by running this in Terminal, then run scripts/setup again:" >&2
+    echo '  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' >&2
+    exit 1
+  fi
+  echo "Installing Homebrew (it will ask for your password)..."
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  for candidate in $BREW_CANDIDATES; do
+    if [ -x "$candidate" ]; then eval "$("$candidate" shellenv)"; break; fi
+  done
+  did+=("installed Homebrew")
+}
+
+ensure_tools() {
+  if [ "$OS_NAME" != "Darwin" ]; then
+    echo "Not macOS: skipping the Homebrew steps. Install node, ollama and pmtiles yourself."
+    return
+  fi
+  ensure_homebrew
+  for tool in "${BREW_TOOLS[@]}"; do
+    if have "$tool"; then
+      did+=("found $tool")
+    else
+      brew install "$tool"
+      did+=("installed $tool")
+    fi
+  done
+  # Collapse starts Ollama when it opens and stops it when it quits, so no background service is set up.
+}
+
+# Syncthing moves shared plans between computers. Its own page stays on this computer (127.0.0.1).
+install_syncthing() {
+  if [ "$OS_NAME" != "Darwin" ]; then
+    echo "Not macOS: install Syncthing from https://syncthing.net/downloads and start it."
+    return
+  fi
+  ensure_homebrew
+  if have syncthing; then
+    did+=("found syncthing")
+  else
+    brew install syncthing
+    did+=("installed syncthing")
+  fi
+  brew services start syncthing
+  did+=("started the Syncthing service")
+}
+
+print_sync_steps() {
+  cat <<'STEPS'
+
+Share your plans folder with your other computers:
+  1. Open http://127.0.0.1:8384 in a browser. That page is Syncthing on this computer only.
+  2. Add a folder: Add Folder, label "Collapse Shared Plans", path ~/Collapse Shared Plans
+     (create it if it is not there yet).
+  3. Share it with each of your other computers: on that computer open http://127.0.0.1:8384,
+     then Actions > Show ID and copy its Device ID. Back on this one, Add Remote Device with that
+     Device ID, then tick that device under the folder's Sharing tab. Accept it on the other side.
+  4. In Collapse, open Plans, expand "Sharing with your other devices", and choose that folder.
+STEPS
+}
+
+share_plans() {
+  install_syncthing
+  if [ "${#did[@]}" -gt 0 ]; then
+    echo "Syncthing:"
+    printf '  %s\n' "${did[@]}"
+  fi
+  print_sync_steps
+}
+
+if [ "${1:-}" = sync ]; then
+  share_plans
+  exit 0
+fi
+
+# Local recovery must never bootstrap a package manager or try to install model tooling.
+case "${1:-} ${2:-}" in
+  "status "*|"verify "*|"add "*|"map list"|"map remove"|"map "|"check-model "*|"--help "*|"-h "*)
+    if ! have node || [ ! -x "$REPO_ROOT/node_modules/.bin/tsx" ]; then
+      echo "Local setup needs Node.js and the installed project dependencies. Run scripts/setup tools when connected." >&2
+      exit 1
+    fi
+    exec "$REPO_ROOT/node_modules/.bin/tsx" "$REPO_ROOT/src/setup/cli.ts" "$@"
+    ;;
+esac
+
+ensure_tools
+if [ "${#did[@]}" -gt 0 ]; then
+  echo "Tools:"
+  printf '  %s\n' "${did[@]}"
+fi
+# Run from wherever the user is, so relative paths they pass keep their meaning.
+if [ ! -d "$REPO_ROOT/node_modules" ]; then
+  (cd "$REPO_ROOT" && npm install --no-audit --no-fund)
+  echo "  installed npm packages"
+fi
+cli() { "$REPO_ROOT/node_modules/.bin/tsx" "$REPO_ROOT/src/setup/cli.ts" "$@"; }
+
+# With no command, finish installing the tools and show what to do next.
+if [ "$#" -eq 0 ]; then
+  cli tools
+  cli --help
+  exit 0
+fi
+cli "$@"

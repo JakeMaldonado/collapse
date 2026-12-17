@@ -1,0 +1,80 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: portable-generator
+name: Portable generator
+status: draft
+sources: []
+aliases:
+- portable generator
+- generator
+- gas generator
+- inverter generator
+- genset
+hazards:
+- Exhaust contains carbon monoxide, which kills without warning. Never run it indoors, in a garage, or near a window
+  or tent.
+- 'Never connect it to house wiring without a transfer switch: it can electrocute a line worker or destroy the generator.'
+variants: []
+components:
+- name: Engine
+  material: Small four-stroke gasoline engine
+  quantity: 1
+  uses:
+  - Driving a pump, saw or grinder directly
+  - Spare parts for another small engine
+  tools:
+  - Socket set
+  - Screwdrivers
+  difficulty: hard
+  category: tools
+- name: Alternator head
+  material: Copper windings, magnets
+  quantity: 1
+  uses:
+  - Electricity from another power source such as a water wheel
+  tools:
+  - Socket set
+  - Puller
+  difficulty: hard
+  category: power
+  hazards: Windings carry mains voltage when turning.
+- name: Fuel tank and fuel line
+  material: Steel or plastic tank, rubber hose
+  quantity: 1
+  uses:
+  - Fuel storage and transfer
+  tools:
+  - Wrench
+  - Pliers
+  difficulty: easy
+  category: fire-fuel
+  hazards: Fuel vapour ignites easily.
+- name: Spark plug
+  material: Ceramic and steel
+  quantity: 1
+  uses:
+  - Spare for another small engine
+  - Fire starting from its spark with the pull cord
+  tools:
+  - Spark plug socket
+  difficulty: easy
+  category: tools
+- name: Pull cord
+  material: Braided nylon cord, about 1.5 m
+  quantity: 1
+  uses:
+  - Strong cord
+  tools:
+  - Screwdriver
+  difficulty: easy
+  category: materials
+- name: Frame and wheels
+  material: Steel tube, wheels
+  quantity: 1
+  uses:
+  - Cart or hand truck
+  - Tube for building
+  tools:
+  - Wrenches
+  - Hacksaw
+  difficulty: moderate
+  category: materials

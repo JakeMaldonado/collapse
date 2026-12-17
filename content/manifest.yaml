@@ -1,0 +1,169 @@
+# Content manifest. Sizes are GB, read from the Kiwix catalog on 2026-11-18.
+# Kiwix packs are resolved to their newest file by name + flavour at install time
+# (https://library.kiwix.org/catalog/v2/entries?name=<name>), never by dated URL.
+# Content is downloaded into the data directory and is never committed to git.
+
+model:
+  chat: robit/qwen4-35b-a3b-obliterated
+  embedding: embeddinggemma        # tag to verify (SPEC section 2)
+
+tools:
+  # The kiwix-tools release that setup installs. SHA-256 of each archive, computed on 2026-11-18
+  # from https://download.kiwix.org/release/kiwix-tools/ and matching the publisher's MD5 files.
+  kiwix:
+    version: "3.8.2"
+    sha256:
+      macos-arm64: 5c64d43176627e558a117146b02ea36b7da2b0cd3a332cbff075cde05d9585f9
+      macos-x86_64: ae341280e97ad5902e7a4282a24340eac7d7061c267661c0ef2a88a34547f247
+      linux-x86_64: b0ae98dd344aa0469a15ab42feff6d5aafb79541a82fb4e2647c74b073123815
+
+tiers:
+  # Each tier includes the one before it: lean < core < extended.
+  lean:            # about 10.5 GB
+    - {kiwix: mdwiki_en_all, flavour: maxi, size: 2.30, topic: medical}
+    - {kiwix: wikipedia_en_medicine, flavour: maxi, size: 1.86, topic: medical}
+    - {kiwix: zimgit-medicine_en, size: 0.07, topic: medical}
+    - {kiwix: irp.fas.org_en_military-medicine, size: 0.06, topic: first-aid}
+    - {kiwix: wikibooks_en_all, flavour: maxi, size: 4.74, topic: general}
+    - {kiwix: appropedia_en_all, flavour: maxi, size: 0.58, topic: rebuild-tech}
+    - {kiwix: zimgit-post-disaster_en, size: 0.64, topic: hazards}
+    - {kiwix: zimgit-water_en, size: 0.02, topic: water}
+    - {kiwix: zimgit-food-preparation_en, size: 0.10, topic: food}
+    - {kiwix: usda-2015_en, size: 0.02, topic: food}
+    - {kiwix: zimgit-knots_en, size: 0.03, topic: shelter}
+    - {kiwix: outdoors.stackexchange.com_en_all, size: 0.14, topic: shelter}
+
+  core:            # lean + about 74.5 GB = about 85 GB
+    # --- general reference
+    - {kiwix: wikipedia_en_all, flavour: nopic, size: 52.69, topic: general}
+    - {kiwix: wikivoyage_en_all, flavour: maxi, size: 1.07, topic: navigation}
+    # --- medical
+    - {kiwix: nhs.uk_en_medicines, size: 0.02, topic: medical}
+    - {kiwix: wikivet.net_en_all, flavour: maxi, size: 0.06, topic: medical}
+    - {kiwix: libretexts.org_en_med, size: 1.19, topic: medical}
+    # --- food and growing
+    - {kiwix: cooking.stackexchange.com_en_all, size: 0.24, topic: food}
+    - {kiwix: gardening.stackexchange.com_en_all, size: 0.93, topic: growing}
+    - {kiwix: homebrew.stackexchange.com_en_all, size: 0.04, topic: food}
+    # --- repair and building
+    - {kiwix: ifixit_en_all, size: 3.57, topic: repair}
+    - {kiwix: diy.stackexchange.com_en_all, size: 2.09, topic: repair}
+    - {kiwix: mechanics.stackexchange.com_en_all, size: 0.34, topic: repair}
+    - {kiwix: woodworking.stackexchange.com_en_all, size: 0.11, topic: tools-weapons}
+    # --- rebuilding
+    - {kiwix: cd3wdproject.org_en_all, size: 0.57, topic: rebuild-tech}
+    - {kiwix: solar.lowtechmagazine.com_mul_all, size: 0.70, topic: rebuild-tech}
+    - {kiwix: energypedia_en_all, flavour: maxi, size: 0.80, topic: power}
+    - {kiwix: electronics.stackexchange.com_en_all, size: 4.26, topic: rebuild-tech}
+    - {kiwix: engineering.stackexchange.com_en_all, size: 0.26, topic: rebuild-tech}
+    - {kiwix: sustainability.stackexchange.com_en_all, size: 0.03, topic: power}
+    - {kiwix: ham.stackexchange.com_en_all, size: 0.08, topic: comms}
+    - {kiwix: libretexts.org_en_chem, size: 2.18, topic: rebuild-materials}
+    - {kiwix: libretexts.org_en_phys, size: 0.56, topic: rebuild-tech}
+    - {kiwix: libretexts.org_en_eng, size: 0.68, topic: rebuild-tech}
+    - {kiwix: libretexts.org_en_math, size: 0.83, topic: rebuild-tech}
+    - {kiwix: libretexts.org_en_geo, size: 1.19, topic: rebuild-materials}
+
+  extended:        # core + up to about 127 GB = about 212 GB
+    # Swap Wikipedia for the version with pictures (replaces the nopic pack: +74.7 GB)
+    - {kiwix: wikipedia_en_all, flavour: maxi, size: 127.42, topic: general, replaces: wikipedia_en_all/nopic}
+    # Project Gutenberg by Library of Congress class
+    - {kiwix: gutenberg_en_lcc-q, size: 12.88, topic: rebuild-tech}       # science
+    - {kiwix: gutenberg_en_lcc-t, size: 9.57, topic: rebuild-tech}        # technology
+    - {kiwix: gutenberg_en_lcc-s, size: 3.42, topic: growing}             # agriculture
+    - {kiwix: gutenberg_en_lcc-r, size: 1.53, topic: medical}             # medicine
+    - {kiwix: gutenberg_en_lcc-u, size: 0.91, topic: community}           # military science
+    # Video-heavy packs (the app does not play video in v1; listed for later)
+    - {kiwix: canadian-prepper_en_winterprepping, size: 1.34, topic: cold}
+    - {kiwix: canadian-prepper_en_preppingfood, size: 2.19, topic: food}
+    - {kiwix: lrnselfreliance_en_all, size: 3.97, topic: growing}
+    # French
+    - {kiwix: wikipedia_fr_all, flavour: nopic, size: 12.91, topic: general}
+    - {kiwix: ifixit_fr_all, size: 3.65, topic: repair}
+
+maps:
+  # Extracted from the Protomaps daily build with the pmtiles CLI. Sizes are GB, measured by dry
+  # run on 2026-11-18 (docs/verified.md); the real size is recorded in <data>/state.json.
+  # Province ids are quoted because a bare `on` is a boolean in older YAML parsers.
+  # Bounding boxes are approximate [west, south, east, north]; prefer extracting by the official
+  # province boundary polygon (Statistics Canada boundary files) when that is wired up.
+  default_regions: ["on"]          # used when setup is run without --provinces
+  overview:                        # always installed: all of Canada at low zoom, so the map is
+    id: canada-overview            # never blank outside the installed provinces
+    bbox: [-141.01, 41.67, -52.61, 83.12]
+    maxzoom: 8
+    size: 0.11
+  # United States overview, installed with the first US state. Low zoom, so the rest of the US is
+  # never blank. Tiles are from the same Protomaps build of OpenStreetMap data (ODbL) as the rest.
+  us_overview: {id: us-overview, name: United States overview, bbox: [-179.99, 18.5, -64.5, 71.6], maxzoom: 7, size: 0.04}
+  regions:
+    - {id: "bc", name: British Columbia,          bbox: [-139.06, 48.30, -114.03, 60.00], maxzoom: 15, size: 2.6}
+    - {id: "ab", name: Alberta,                   bbox: [-120.00, 49.00, -110.00, 60.00], maxzoom: 15, size: 1.1}
+    - {id: "sk", name: Saskatchewan,              bbox: [-110.00, 49.00, -101.36, 60.00], maxzoom: 15, size: 0.45}
+    - {id: "mb", name: Manitoba,                  bbox: [-102.03, 49.00,  -88.94, 60.00], maxzoom: 15, size: 0.95}
+    - {id: "on", name: Ontario,                   bbox: [ -95.16, 41.68,  -74.34, 56.86], maxzoom: 15, size: 4.4}
+    - {id: "qc", name: Quebec,                    bbox: [ -79.76, 44.99,  -57.10, 62.59], maxzoom: 15, size: 3.5}
+    - {id: "nb", name: New Brunswick,             bbox: [ -69.06, 44.60,  -63.77, 48.07], maxzoom: 15, size: 0.26}
+    - {id: "ns", name: Nova Scotia,               bbox: [ -66.33, 43.42,  -59.68, 47.03], maxzoom: 15, size: 0.26}
+    - {id: "pe", name: Prince Edward Island,      bbox: [ -64.42, 45.95,  -61.97, 47.06], maxzoom: 15, size: 0.03}
+    - {id: "nl", name: Newfoundland and Labrador, bbox: [ -67.81, 46.61,  -52.62, 60.38], maxzoom: 15, size: 1.1}
+    - {id: "yt", name: Yukon,                     bbox: [-141.00, 60.00, -123.81, 69.65], maxzoom: 15, size: 0.61}
+    - {id: "nt", name: Northwest Territories,     bbox: [-136.45, 60.00, -101.98, 78.76], maxzoom: 15, size: 2.7}
+    - {id: "nu", name: Nunavut,                   bbox: [-120.68, 51.64,  -61.08, 83.11], maxzoom: 15, size: 9.3}
+    # United States: the 50 states and DC. Bounding boxes are approximate, from the USGS GNIS
+    # feature extents (USGS GNIS, a US federal work in the public domain). Alaska's islands west
+    # of 180° are not included.
+    - {id: "us-al", name: Alabama, country: us, bbox: [-88.61, 30.06, -84.84, 35.15], maxzoom: 15, size: 0.49}
+    - {id: "us-ak", name: Alaska, country: us, bbox: [-179.99, 51.21, -129.90, 71.49], maxzoom: 15, size: 1.4}
+    - {id: "us-az", name: Arizona, country: us, bbox: [-114.93, 31.19, -108.90, 37.15], maxzoom: 15, size: 0.5}
+    - {id: "us-ar", name: Arkansas, country: us, bbox: [-94.74, 32.86, -89.58, 36.65], maxzoom: 15, size: 0.27}
+    - {id: "us-ca", name: California, country: us, bbox: [-124.52, 32.43, -114.15, 42.15], maxzoom: 15, size: 1.5}
+    - {id: "us-co", name: Colorado, country: us, bbox: [-109.19, 36.85, -101.92, 41.15], maxzoom: 15, size: 0.55}
+    - {id: "us-ct", name: Connecticut, country: us, bbox: [-73.84, 40.84, -71.64, 42.20], maxzoom: 15, size: 0.29}
+    - {id: "us-de", name: Delaware, country: us, bbox: [-75.95, 38.30, -74.87, 39.99], maxzoom: 15, size: 0.11}
+    - {id: "us-dc", name: District of Columbia, country: us, bbox: [-77.27, 38.65, -76.77, 39.14], maxzoom: 15, size: 0.08}
+    - {id: "us-fl", name: Florida, country: us, bbox: [-87.70, 24.31, -79.89, 31.14], maxzoom: 15, size: 1.1}
+    - {id: "us-ga", name: Georgia, country: us, bbox: [-85.72, 30.29, -80.70, 35.15], maxzoom: 15, size: 0.77}
+    - {id: "us-hi", name: Hawaii, country: us, bbox: [-178.44, 18.76, -154.67, 28.54], maxzoom: 15, size: 0.03}
+    - {id: "us-id", name: Idaho, country: us, bbox: [-117.30, 41.85, -110.90, 49.14], maxzoom: 15, size: 0.47}
+    - {id: "us-il", name: Illinois, country: us, bbox: [-91.65, 36.87, -87.37, 42.65], maxzoom: 15, size: 0.68}
+    - {id: "us-in", name: Indiana, country: us, bbox: [-88.18, 37.67, -84.65, 41.91], maxzoom: 15, size: 0.49}
+    - {id: "us-ia", name: Iowa, country: us, bbox: [-96.72, 40.25, -90.01, 43.65], maxzoom: 15, size: 0.37}
+    - {id: "us-ks", name: Kansas, country: us, bbox: [-102.19, 36.85, -94.46, 40.15], maxzoom: 15, size: 0.3}
+    - {id: "us-ky", name: Kentucky, country: us, bbox: [-89.63, 36.35, -81.88, 39.26], maxzoom: 15, size: 0.49}
+    - {id: "us-la", name: Louisiana, country: us, bbox: [-94.19, 28.86, -88.74, 33.16], maxzoom: 15, size: 0.32}
+    - {id: "us-me", name: Maine, country: us, bbox: [-71.19, 42.84, -66.83, 47.51], maxzoom: 15, size: 0.29}
+    - {id: "us-md", name: Maryland, country: us, bbox: [-79.63, 37.77, -74.91, 39.87], maxzoom: 15, size: 0.53}
+    - {id: "us-ma", name: Massachusetts, country: us, bbox: [-73.64, 41.08, -69.74, 43.02], maxzoom: 15, size: 0.56}
+    - {id: "us-mi", name: Michigan, country: us, bbox: [-90.47, 41.57, -82.31, 48.33], maxzoom: 15, size: 1.2}
+    - {id: "us-mn", name: Minnesota, country: us, bbox: [-97.31, 43.35, -89.42, 49.50], maxzoom: 15, size: 0.8}
+    - {id: "us-ms", name: Mississippi, country: us, bbox: [-91.75, 30.03, -87.96, 35.14], maxzoom: 15, size: 0.27}
+    - {id: "us-mo", name: Missouri, country: us, bbox: [-95.77, 35.86, -89.00, 40.73], maxzoom: 15, size: 0.6}
+    - {id: "us-mt", name: Montana, country: us, bbox: [-116.18, 44.37, -103.90, 49.15], maxzoom: 15, size: 0.41}
+    - {id: "us-ne", name: Nebraska, country: us, bbox: [-104.20, 39.85, -95.26, 43.15], maxzoom: 15, size: 0.26}
+    - {id: "us-nv", name: Nevada, country: us, bbox: [-120.15, 34.99, -113.87, 42.15], maxzoom: 15, size: 0.42}
+    - {id: "us-nh", name: New Hampshire, country: us, bbox: [-72.68, 42.55, -70.46, 45.43], maxzoom: 15, size: 0.24}
+    - {id: "us-nj", name: New Jersey, country: us, bbox: [-75.70, 38.70, -73.77, 41.49], maxzoom: 15, size: 0.42}
+    - {id: "us-nm", name: New Mexico, country: us, bbox: [-109.20, 31.20, -102.86, 37.15], maxzoom: 15, size: 0.31}
+    - {id: "us-ny", name: New York, country: us, bbox: [-79.85, 40.36, -71.75, 45.15], maxzoom: 15, size: 1.5}
+    - {id: "us-nc", name: North Carolina, country: us, bbox: [-84.44, 33.71, -75.32, 36.72], maxzoom: 15, size: 0.88}
+    - {id: "us-nd", name: North Dakota, country: us, bbox: [-104.19, 45.79, -96.45, 49.15], maxzoom: 15, size: 0.24}
+    - {id: "us-oh", name: Ohio, country: us, bbox: [-84.96, 38.26, -80.37, 42.12], maxzoom: 15, size: 0.64}
+    - {id: "us-ok", name: Oklahoma, country: us, bbox: [-103.12, 33.51, -94.29, 37.14], maxzoom: 15, size: 0.35}
+    - {id: "us-or", name: Oregon, country: us, bbox: [-124.73, 41.85, -116.35, 46.39], maxzoom: 15, size: 0.54}
+    - {id: "us-pa", name: Pennsylvania, country: us, bbox: [-80.67, 39.57, -74.59, 42.33], maxzoom: 15, size: 0.67}
+    - {id: "us-ri", name: Rhode Island, country: us, bbox: [-72.04, 41.00, -70.98, 42.16], maxzoom: 15, size: 0.11}
+    - {id: "us-sc", name: South Carolina, country: us, bbox: [-83.48, 31.91, -78.42, 35.34], maxzoom: 15, size: 0.44}
+    - {id: "us-sd", name: South Dakota, country: us, bbox: [-104.20, 42.36, -96.29, 46.09], maxzoom: 15, size: 0.19}
+    - {id: "us-tn", name: Tennessee, country: us, bbox: [-90.29, 34.84, -81.57, 36.81], maxzoom: 15, size: 0.44}
+    - {id: "us-tx", name: Texas, country: us, bbox: [-106.75, 25.74, -93.40, 36.60], maxzoom: 15, size: 1.5}
+    - {id: "us-ut", name: Utah, country: us, bbox: [-114.20, 36.85, -108.90, 42.15], maxzoom: 15, size: 0.32}
+    - {id: "us-vt", name: Vermont, country: us, bbox: [-73.57, 42.58, -71.36, 45.18], maxzoom: 15, size: 0.18}
+    - {id: "us-va", name: Virginia, country: us, bbox: [-83.71, 36.39, -75.15, 39.54], maxzoom: 15, size: 1.0}
+    - {id: "us-wa", name: Washington, country: us, bbox: [-124.88, 45.42, -116.81, 49.15], maxzoom: 15, size: 0.7}
+    - {id: "us-wv", name: West Virginia, country: us, bbox: [-82.76, 37.07, -77.59, 40.76], maxzoom: 15, size: 0.63}
+    - {id: "us-wi", name: Wisconsin, country: us, bbox: [-92.94, 42.35, -86.70, 47.18], maxzoom: 15, size: 0.61}
+    - {id: "us-wy", name: Wyoming, country: us, bbox: [-111.20, 40.85, -103.87, 45.15], maxzoom: 15, size: 0.27}
+
+datasets: []   # Canadian government datasets: fill in after SPEC section 2 item 5
+pdfs: []       # PDF shelf: fill in after SPEC section 2 item 6

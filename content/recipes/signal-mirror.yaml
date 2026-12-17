@@ -1,0 +1,23 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: signal-mirror
+name: Signal mirror
+status: draft
+sources: []
+makes: A mirror for signalling aircraft or distant people in sunlight
+inputs:
+- need: A flat mirror
+  accepts:
+  - mirrors
+  - mirror
+  - signal mirror
+  substitutes:
+  - polished metal lid
+  - CD or DVD
+  - phone screen
+tools:
+- Screwdriver to remove a vehicle mirror
+summary: Hold the mirror near your eye, stretch out your other hand toward the target, catch the reflected spot
+  on that hand, then tilt so the spot passes over your fingers onto the target. Sweep the horizon regularly even
+  when nothing is in sight.
+hazards:
+- Do not flash drivers or pilots at close range.

@@ -1,0 +1,24 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: snare-wire
+name: Snare wire from wiring
+status: draft
+sources: []
+makes: Wire for small-game snares and for binding
+inputs:
+- need: Thin copper or steel wire
+  accepts:
+  - wiring harness
+  - copper wire
+  - snare wire
+  - brass wire
+  - picture wire
+  substitutes:
+  - electrical wire
+  - speaker wire
+tools:
+- Side cutters or knife
+summary: Strip the insulation from a single strand about as thick as pencil lead, or twist two thinner strands together.
+  Stiffer wire holds a loop open better.
+hazards:
+- Snaring is regulated; outside a real emergency it needs a licence and legal snares.
+- Check snares often and remove them when you leave.

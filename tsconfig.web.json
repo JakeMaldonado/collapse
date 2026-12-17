@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [],
+    "jsx": "preserve",
+    "noEmit": true
+  },
+  "include": [
+    "src/renderer/src",
+    "src/shared/types.ts",
+    "src/shared/topics.ts",
+    "src/shared/people.ts",
+    "src/shared/fieldGuideTypes.ts",
+    "src/shared/salvageTypes.ts",
+    "src/shared/plan.ts",
+    "src/shared/inventory.ts",
+    "src/shared/coordinates.ts",
+    "src/shared/blocks",
+    "src/preload/api.ts",
+    "tests/blockComponents.test.ts",
+    "tests/publicScreen.test.ts",
+    "tests/welcome.test.ts",
+    "tests/vaultScreen.test.ts",
+    "tests/vaultStaleScreen.test.ts",
+    "tests/mapComponents.test.ts",
+    "tests/suppliesComponents.test.ts",
+    "tests/searchPlanComponent.test.ts",
+    "tests/salvageComponents.test.ts",
+    "tests/fieldGuideComponents.test.ts",
+    "tests/planDelivery.test.ts",
+    "tests/questionBar.test.ts",
+    "tests/peopleComponents.test.ts"
+  ]
+}

@@ -1,0 +1,107 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: pharmacy
+name: Pharmacy
+aliases:
+- pharmacy
+- drugstore
+- drug store
+- chemist
+- dispensary
+status: draft
+sources: []
+hazards:
+- Take medicines only when you can read the label. Pills that look alike can be very different drugs.
+- Other people will have thought of the same place. Watch and listen before going in, and have a way out.
+- Broken glass and spilled liquids on the floor; wear boots and gloves.
+zones:
+- name: Front shelves
+  where: The public shop floor, usually nearest the door.
+  items:
+  - name: Bandages, gauze and medical tape
+    use: Dressing wounds
+    priority: critical
+    category: medical
+    shelf_life: Keeps for years if the packaging is dry and intact.
+  - name: Antiseptic and wound wash
+    use: Cleaning wounds to prevent infection
+    priority: critical
+    category: medical
+    shelf_life: Years, sealed.
+  - name: Pain and fever tablets
+    use: Pain, fever and swelling (acetaminophen, ibuprofen)
+    priority: important
+    category: medical
+    shelf_life: Dry tablets usually stay usable past the printed date, with slowly falling strength.
+    hazards: Overdose of acetaminophen damages the liver. Follow the label.
+  - name: Oral rehydration salts
+    use: Replacing fluid lost to diarrhoea or vomiting
+    priority: critical
+    category: medical
+    shelf_life: Years, sealed and dry.
+  - name: Soap and hand sanitiser
+    use: Preventing the spread of illness
+    priority: important
+    category: hygiene
+  - name: Menstrual products and diapers
+    use: Hygiene; pads also work as absorbent wound dressings
+    priority: important
+    category: hygiene
+  - name: Vitamins
+    use: Filling gaps in a restricted diet, vitamin C and D especially
+    priority: useful
+    category: medical
+  - name: Batteries
+    use: Lights and radios
+    priority: useful
+    category: power
+    shelf_life: Alkaline cells lose charge over years; check for leaks.
+  - name: Reading glasses
+    use: Replacing lost or broken glasses for close work
+    priority: useful
+    category: other
+- name: Dispensary
+  where: Behind the counter, on shelves ordered by drug name. Strong painkillers are in a locked cabinet or safe.
+  items:
+  - name: Antibiotics
+    use: Bacterial infections
+    priority: critical
+    category: medical
+    shelf_life: Dry tablets and capsules usually keep; liquids that were mixed with water do not.
+    hazards: The wrong antibiotic does nothing for the infection. Some people have dangerous allergies to penicillins.
+  - name: Inhalers
+    use: Asthma attacks
+    priority: important
+    category: medical
+  - name: Epinephrine auto-injectors
+    use: Severe allergic reactions
+    priority: important
+    category: medical
+    shelf_life: Loses strength after its date; cloudy or brown liquid should not be relied on.
+  - name: Drug reference book
+    use: Identifying medicines, doses and dangers
+    priority: critical
+    category: other
+  - name: Syringes, needles and gloves
+    use: Injections, wound care, protecting the carer
+    priority: important
+    category: medical
+- name: Refrigerator
+  where: In the dispensary. Check it last.
+  items:
+  - name: Insulin
+    use: Diabetes
+    priority: important
+    category: medical
+    shelf_life: Spoils without refrigeration; after the power has been off for weeks it is unlikely to be usable.
+    hazards: Do not use if cloudy when it should be clear, or if it has frozen.
+- name: Stock room
+  where: A back room or basement, often behind a door marked staff only.
+  items:
+  - name: Unopened cases of front-shelf goods
+    use: The same items in quantity
+    priority: important
+    category: medical
+  - name: Masks, gowns and gloves
+    use: Protection when caring for the sick
+    priority: useful
+    category: medical

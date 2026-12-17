@@ -1,0 +1,46 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: 12v-lighting
+name: 12 V lighting from a vehicle battery
+status: draft
+sources: []
+makes: Electric light for a shelter that runs for many nights on one charge
+inputs:
+- need: A 12 V battery
+  accepts:
+  - 12 V lead-acid battery
+  - 12 V battery
+  - car battery
+  - vehicle battery
+  substitutes:
+  - power tool battery pack
+- need: 12 V lamps
+  accepts:
+  - headlight and interior bulbs
+  - 12 V bulb
+  - LED lamp
+  - LED strip
+  substitutes:
+  - flashlight bulb
+- need: Wire
+  accepts:
+  - wiring harness
+  - copper wire
+  - electrical wire
+  - wire
+  - speaker wire
+  substitutes:
+  - extension cord
+- need: A fuse
+  accepts:
+  - fuses and relays
+  - fuse
+  - blade fuse
+tools:
+- Side cutters or knife
+- Pliers
+summary: Run two wires from the battery to the lamp with a fuse close to the battery positive terminal. Interior
+  and LED lamps draw far less than headlights and last much longer. Recharge before the battery falls below about
+  half, or it is damaged.
+hazards:
+- 'A shorted car battery can melt wire and start a fire: always fit a fuse.'
+- Charging gives off hydrogen; keep the battery ventilated and away from flame.

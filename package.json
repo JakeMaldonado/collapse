@@ -1,0 +1,98 @@
+{
+  "name": "collapse",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Offline survival and rebuilding library for Canada, with a local model that can search it.",
+  "main": "out/main/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "setup": "tsx src/setup/cli.ts",
+    "dist": "electron-vite build && electron-builder --mac dir --arm64"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
+    "@scure/base": "2.5.1",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3",
+    "node-html-parser": "^9.0.7",
+    "pbf": "^5.1.2",
+    "pdfjs-dist": "^6.5.438",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@protomaps/basemaps": "^5.7.2",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.6",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "@vue/test-utils": "^2.6.0",
+    "electron": "^45.3.4",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "happy-dom": "^21.0.4",
+    "maplibre-gl": "^6.19.0",
+    "markdown-it": "^15.0.3",
+    "pmtiles": "^4.5.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0",
+    "vue": "^3.5.45",
+    "vue-tsc": "^3.3.14"
+  },
+  "productName": "Collapse",
+  "build": {
+    "appId": "ca.collapse.app",
+    "productName": "Collapse",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "content",
+        "to": "content"
+      },
+      {
+        "from": "resources",
+        "to": "resources"
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "category": "public.app-category.reference",
+      "hardenedRuntime": false,
+      "icon": "build/icon.png"
+    },
+    "npmRebuild": false,
+    "publish": null
+  },
+  "author": "Collapse",
+  "overrides": {
+    "tar": "^8.0.2",
+    "minimatch@>=7": "^11.0.8",
+    "glob@>=13": "^14.0.6",
+    "semver@>=7": "^7.8.6"
+  }
+}

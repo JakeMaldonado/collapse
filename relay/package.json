@@ -1,0 +1,29 @@
+{
+  "name": "collapse-local-relay",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "demo": "node --import tsx src/demo.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
+    "@scure/base": "2.5.1",
+    "qrcode": "1.5.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261210.1",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3"
+  }
+}

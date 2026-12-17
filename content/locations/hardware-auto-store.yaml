@@ -1,0 +1,88 @@
+# Drafted from general knowledge as a working example; not yet checked against library sources.
+id: hardware-auto-store
+name: Hardware and auto store
+aliases:
+- hardware store
+- hardware and auto store
+- auto parts store
+- home improvement store
+- building supply store
+- tool store
+status: draft
+sources: []
+hazards:
+- Propane, solvents, paint and pool chemicals may have leaked. If you smell gas or chemicals, do not use a flame,
+  and leave.
+- Heavy stock on high racking can fall; do not climb the shelving.
+zones:
+- name: Tools
+  where: Hand and power tool aisles.
+  items:
+  - name: Axes, saws and splitting mauls
+    use: Firewood and building
+    priority: critical
+    category: tools
+  - name: Hand tools (hammer, pliers, screwdrivers, wrenches)
+    use: Repair and building without power
+    priority: critical
+    category: tools
+  - name: Files and sharpening stones
+    use: Keeping edges working
+    priority: important
+    category: tools
+  - name: Cordless tool batteries and chargers
+    use: Portable power; the cells can be reused
+    priority: useful
+    category: power
+- name: Fasteners and materials
+  where: Usually the centre of the store.
+  items:
+  - name: Nails, screws, wire and duct tape
+    use: Building and repair
+    priority: critical
+    category: materials
+  - name: Rope, cord and tarps
+    use: Shelter, hauling, lashing
+    priority: critical
+    category: shelter
+  - name: Plastic sheeting
+    use: Shelter, vapour barrier, water collection
+    priority: important
+    category: materials
+- name: Seasonal and outdoor
+  where: Near the entrance or garden centre.
+  items:
+  - name: Propane cylinders and camp stoves
+    use: Cooking and heat
+    priority: critical
+    category: fire-fuel
+    hazards: Burn only with ventilation; carbon monoxide kills.
+  - name: Seeds and garden tools
+    use: Growing food
+    priority: important
+    category: tools
+    shelf_life: Most vegetable seed stays viable for two to five years if cool and dry.
+  - name: Snow shovels, ice melt and traction aids
+    use: Winter travel and clearing
+    priority: useful
+    category: tools
+- name: Automotive
+  where: Auto parts counter and aisles.
+  items:
+  - name: 12 V batteries, jumper cables and chargers
+    use: Electrical power and starting vehicles
+    priority: important
+    category: power
+  - name: Motor oil, antifreeze and fuel stabiliser
+    use: Keeping engines running
+    priority: important
+    category: materials
+    hazards: Antifreeze tastes sweet and is poisonous.
+  - name: Fuel cans, hoses and funnels
+    use: Carrying and transferring fuel
+    priority: important
+    category: tools
+  - name: Wire, fuses, bulbs and connectors
+    use: Building small 12 V lighting and power systems
+    priority: useful
+    category: power
