@@ -2,6 +2,7 @@ import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { localPublic } from '../src/publicLocal'
 import { create, poll, pull } from '../src/vault'
+import { LEGACY, shardName } from '../src/publicRouting'
 import { hash } from '../src/protocol'
 
 const setup = hash('unused')
@@ -12,26 +13,21 @@ async function fixture(t: TestContext) {
   const { send, server, close } = await localPublic(new URL('../src/publicFixture.ts', import.meta.url))
   t.after(close)
   const namespace = await server.getDurableObjectNamespace('PILOT')
-  const object = namespace.get(namespace.idFromName('collapse-pilot-v1'))
   const state = async (action: string, group = '') => {
+    const object = namespace.get(namespace.idFromName(group ? shardName(group) : LEGACY))
     const result = await object.fetch('http://localhost/' + action + '?group=' + group)
     return await result.json() as Stats
   }
   return { send, state }
 }
 
-test('REQ-VAULT-6 singleton atomically reserves only the final free group under contention', async t => {
+test('REQ-VAULT-6 concurrent groups can pass the former 100-group threshold', async t => {
   const { send, state } = await fixture(t)
   assert.equal((await state('seed')).active, 99)
-  const results = await Promise.allSettled([create(send, setup, 'first'), create(send, setup, 'second')])
-  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
-  const failed = results.find(r => r.status === 'rejected')
-  assert.equal(failed?.reason.status, 507)
-  assert.equal((await state('stats')).active, 100)
-  await state('expire', 'fixture1')
-  const a = await create(send, setup, 'after expiry')
-  assert.equal((await pull(send, a.session)).plaintext, 'after expiry')
-  assert.equal((await state('stats')).active, 100)
+  const [a,b] = await Promise.all([create(send, setup, 'first'), create(send, setup, 'second')])
+  assert.equal((await pull(send, a.session)).plaintext, 'first')
+  assert.equal((await pull(send, b.session)).plaintext, 'second')
+  assert.equal((await state('stats')).active, 99)
 })
 
 test('REQ-VAULT-6 global registration throttle applies even when the IP budget is unused', async t => {
@@ -64,7 +60,8 @@ test('REQ-VAULT-6 only fresh authenticated activity renews retention, lazy and a
   await assert.rejects(pull(send, session), /403/)
   await assert.rejects(send(group, original), /403/)
   const retired = await state('stats', group)
-  assert.deepEqual([retired.active, retired.parts, retired.links, retired.reads], [1, 0, 0, 0])
+  const sameShard = shardName(group) === shardName(other.session.group)
+  assert.deepEqual([retired.active, retired.parts, retired.links, retired.reads], [sameShard ? 1 : 0, 0, 0, 0])
   assert.equal((await pull(send, other.session)).plaintext, 'two')
   await state('expire', other.session.group)
   const empty = await state('alarm', other.session.group)

@@ -50,7 +50,7 @@ The [manifest](content/manifest.yaml) lists each tier and the model names. Versi
 
 - **Claude** in Ask uses an installed and signed-in Claude Code CLI. Collapse forwards the current question only. Text you type can leave the Mac. If Claude is unavailable, Collapse tries local Qwen. Keep Qwen selected for offline use and private questions.
 - **Plan sharing** works by manual export/import or through a dedicated folder that Syncthing can move between trusted computers. Plan files are readable JSON and can include names, excerpts and coordinates. A copy written to the local shared folder does not prove another device received it.
-- **[Device Sync](docs/SETUP.md#encrypted-device-sync)** is off by default. It supports the [public pilot or a private Cloudflare Worker](relay/README.md) and requires no Collapse account. Pair only with Macs you trust with all plans, notes, people, supplies, pins and routes. Conversations are excluded. Local work continues during outages. The pilot accepts up to 100 groups. The encrypted relay copy expires after 90 days without a successful sync.
+- **[Device Sync](docs/SETUP.md#encrypted-device-sync)** is off by default. It supports the [public relay or a private Cloudflare Worker](relay/README.md) and requires no Collapse account. Pair only with Macs you trust with all plans, notes, people, supplies, pins and routes. Conversations are excluded. Local work continues during outages. Each group supports up to five Macs. The public relay removes the encrypted copy after 90 days without a successful sync.
 
 ## Before sharing a checkout or reporting a problem
 

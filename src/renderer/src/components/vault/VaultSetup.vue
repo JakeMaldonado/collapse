@@ -57,12 +57,12 @@ function submit() {
       </div>
       <h3>{{ copy.title }}</h3>
       <div class="modes" role="group" aria-label="Relay">
-        <button type="button" :aria-pressed="hosted" data-public @click="provider(true)">Public pilot</button>
+        <button type="button" :aria-pressed="hosted" data-public @click="provider(true)">Public relay</button>
         <button type="button" :aria-pressed="!hosted" data-private @click="provider(false)">Private Worker</button>
       </div>
       <div v-if="hosted">
         <strong v-if="hostedOrigin" class="origin">{{ hostedOrigin }}</strong>
-        <p class="hint">100 groups · 5 Macs each. After 90 days without a successful sync, the relay copy expires. A one-way group marker remains to block replay. Local files stay on each Mac.</p>
+        <p class="hint">Pair up to 5 Macs per group. After 90 days without a successful sync, the relay copy expires. A one-way group marker remains to block replay. Local files stay on each Mac.</p>
         <p class="hint">Cloudflare handles your IP address, encrypted records and device identifiers. No account needed.</p>
       </div>
       <div v-if="!hosted || !hostedOrigin">

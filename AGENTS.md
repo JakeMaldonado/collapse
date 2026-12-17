@@ -30,7 +30,7 @@ Collapse is an Electron, Vue and TypeScript desktop app for Apple Silicon Macs. 
 - Use the setup guide or `scripts/setup` for library changes and the manifest for downloadable packs. Record licence and provenance before adding datasets or PDFs. Cite Field Guide sources and start new cards at `status: draft`. Only a human reviewer may mark them reviewed.
 - Keep downloaded content, private plans, notes, chats, model weights, live databases, keys, invitation images, credentials, logs and personal screenshots out of Git. Use `tests/fixtures/` and disposable directories for tests. Never run setup against someone's real profile for a code check.
 
-The public pilot and private Worker have different configuration files. Use the local simulator for tests. Never set a real endpoint for automated enrollment, embed an operator secret in the app or enable sync at startup for an unpaired Mac. Check the public group limit, inactivity policy, address and privacy text when changing the relay. Keep `onboarding.json` private. Use mock downloads and disposable folders in tests.
+The public relay and private Worker have different configuration files. Use the local simulator for tests. Never set a real endpoint for automated enrollment, embed an operator secret in the app or enable sync at startup for an unpaired Mac. Check device limits, abuse controls, inactivity policy, address and privacy text when changing the relay. Verify new groups can register beyond the former 100-group ceiling and existing groups can still sync. Keep `onboarding.json` private. Use mock downloads and disposable folders in tests.
 
 ## Verify and hand off
 

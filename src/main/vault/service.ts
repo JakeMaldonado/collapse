@@ -36,7 +36,7 @@ function explain(error: unknown, action: VaultCommand['action']): string {
     return 'Checkpoint mismatch. Compare both devices, sync and review changes before retrying. If it persists, pause and restore from a trusted copy.'
   if (error instanceof SizeError) return 'The records exceed the sync size limit. Your local copies are still available.'
   if (error instanceof RelayError) {
-    if (error.status === 507) return 'The pilot is full. Try later or use a private Worker. Local editing still works.'
+    if (error.status === 507) return 'Relay storage is unavailable. Try again later. You can still edit locally.'
     if (error.status === 429) return 'Relay temporarily busy. Wait a minute before trying again.'
     if (error.status === 403) return 'Relay declined the request. Check access, the setup code, device clock and pairing status.'
     return 'Cannot reach the relay. Your local changes are safe. Sync will retry while enabled.'

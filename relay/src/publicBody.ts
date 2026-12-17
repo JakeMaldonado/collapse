@@ -45,14 +45,14 @@ async function read(request: Request, size: number) {
 
 export class BodyBudget {
   private pending = 0
-  async receive(request: Request) {
+  async withBody<T>(request: Request, consume: (body: ReturnType<typeof parsePublicBody>) => T | Promise<T>): Promise<T> {
     const length = Number(request.headers.get('Content-Length'))
     check(Number.isSafeInteger(length) && length > 0 && length <= MAX_WIRE, 'Invalid size')
     const reserve = Math.max(length, 128 * 1024)
     if (this.pending + reserve > IN_FLIGHT) throw new Busy()
     this.pending += reserve
     try {
-      return await read(request, length)
+      return await consume(await read(request, length))
     } finally {
       this.pending -= reserve
     }
