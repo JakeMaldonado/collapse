@@ -27,6 +27,7 @@
     "src/shared/coordinates.ts",
     "src/shared/blocks",
     "src/preload/api.ts",
+    "tests/*FieldUI.test.ts",
     "tests/blockComponents.test.ts",
     "tests/publicScreen.test.ts",
     "tests/welcome.test.ts",

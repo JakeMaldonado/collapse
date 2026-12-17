@@ -8,6 +8,8 @@ import OptionsPanel from './components/OptionsPanel.vue'
 import { currentScreen as currentId } from './nav'
 import { loadUnits, units } from './units'
 import { readerRequest } from './reader'
+import PowerScreen from './screens/PowerScreen.vue'
+import TodayScreen from './screens/TodayScreen.vue'
 import AskScreen from './screens/AskScreen.vue'
 import FieldGuideScreen from './screens/FieldGuideScreen.vue'
 import NotesScreen from './screens/NotesScreen.vue'
@@ -46,16 +48,19 @@ let stopUnitsEvents: (() => void) | null = null
 const guide = ref<InstanceType<typeof SetupGuide> | null>(null)
 const optionsOpen = ref(false)
 const changedElsewhere = ref(false)
+const incomplete=ref('')
+const stopIncomplete=window.lbc.onIncomplete?.(text=>{incomplete.value=text})
 const screenKey = ref(0)
 function reloadScreen(): void {
   // Signal before mounting the replacement screen and loading its records.
   window.lbc.beginView()
+  incomplete.value=''
   changedElsewhere.value = false
   screenKey.value++
 }
 watch(currentId, reloadScreen, { immediate: true })
 const stopRecordEvents = window.lbc.onRecordsChanged(screens => {
-  if (screens.includes(currentId.value)) changedElsewhere.value = true
+  if (currentId.value==='today'||screens.includes(currentId.value)||(['plans','map'].includes(currentId.value)&&screens.includes('supplies'))) changedElsewhere.value = true
 })
 /** The sidebar names the coverage again once a map has been downloaded, since a US state brings the US into it. */
 const refreshCoverage = async (): Promise<void> => {
@@ -72,6 +77,7 @@ onMounted(async () => {
   await refreshCoverage()
 })
 onBeforeUnmount(() => {
+  stopIncomplete?.()
   stopRecordEvents()
   unsubscribe?.()
   stopMapEvents?.()
@@ -117,12 +123,15 @@ onBeforeUnmount(() => {
       </button>
     </nav>
     <div class="workspace">
+    <aside v-if="incomplete" class="sync-alert" role="alert">{{ incomplete }}</aside>
     <aside v-if="changedElsewhere" class="sync-alert" role="status" data-sync-alert>
       <span>Another Mac changed records here. Copy any unsaved draft before reloading this screen.</span>
       <button class="btn" @click="reloadScreen">Reload screen</button>
     </aside>
     <main :key="screenKey" class="main" :class="{ fill: ['library', 'ask', 'map', 'plans', 'notes'].includes(current.id) }">
-      <ContentScreen v-if="current.id === 'content'" />
+      <TodayScreen v-if="current.id === 'today'" />
+      <PowerScreen v-else-if="current.id === 'power'" />
+      <ContentScreen v-else-if="current.id === 'content'" />
       <DeviceSyncScreen v-else-if="current.id === 'sync'" />
       <LibraryScreen v-else-if="current.id === 'library'" />
       <AskScreen v-else-if="current.id === 'ask'" />

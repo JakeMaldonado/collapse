@@ -84,6 +84,7 @@ export interface PlanImport {
 
 /** A plan as the Plans screen shows it: with its supplies checked against the inventory as it is now. */
 export interface PlanView {
+  readonly supplyIssue?: string
   readonly plan: Plan
   readonly supplies: readonly SupplyLine[]
 }

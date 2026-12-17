@@ -3,7 +3,9 @@ import type { VaultCommand, VaultReply } from '../shared/vault'
 import type { Proposal } from '../shared/blocks/types'
 import type { InventoryItem } from '../shared/inventory'
 import type { Person } from '../shared/people'
-import type { PlanImport, PlanSummary, PlanView } from '../shared/plan'
+import type { ManualPlanInput } from '../shared/manualPlan'
+import type { FieldAction, Household, CopyResult, PowerSample, DraftRequest, Drafts } from '../shared/field'
+import type { Plan, PlanImport, PlanSummary, PlanView } from '../shared/plan'
 import type { FieldGuideTopic, Note } from '../shared/fieldGuideTypes'
 import type { OwnedObject, RecipeStatus, SalvageBreakdown } from '../shared/salvageTypes'
 import type { AskEvent, Book, Citation, ContentReport, ConversationListing, HelperReport, LibraryResult, HomeLocation, MapConfig, MapInstallEvent, Pin, PlaceResult, Route, SavedConversation, SearchResponse, SyncSettings } from '../shared/types'
@@ -11,6 +13,14 @@ import type { Units } from '../shared/units'
 import type { MapPrintRequest, PrintedMap } from '../shared/printMapGeometry'
 
 export const CHANNELS = {
+  delivery:'field:delivery',
+  incomplete:'field:incomplete',
+  household:'field:household',
+  createManualPlan:'field:createManualPlan',
+  copyRecords:'field:copyRecords',
+  printBrief:'field:printBrief',
+  power:'field:power',
+  draft:'field:draft',
   onboarding: 'setup:onboarding',
   vault: 'device-sync:command',
   beginView: 'device-sync:begin-view',
@@ -79,6 +89,14 @@ export const CHANNELS = {
 
 /** The whole surface the renderer can reach. */
 export interface LbcApi {
+  delivery():Promise<LibraryResult<{state:string,lastSync?:string,message:string,conflicts:number,unsent:number|null}>>
+  onIncomplete(listener:(text:string)=>void):()=>void
+  household(input:FieldAction):Promise<LibraryResult<Household>>
+  createManualPlan(input:ManualPlanInput):Promise<LibraryResult<Plan>>
+  copyRecords(input:'backup'|'restore'):Promise<LibraryResult<CopyResult|null>>
+  printBrief(input:{id:string,includeText:boolean,preview:unknown}):Promise<LibraryResult<null>>
+  power(input?:boolean):Promise<LibraryResult<PowerSample>>
+  draft(input:DraftRequest):Promise<LibraryResult<Drafts>>
   beginView(): void
   onRecordsChanged(listener: (screens: string[]) => void): () => void
   onboarding(command: OnboardingCommand): Promise<OnboardingStatus>

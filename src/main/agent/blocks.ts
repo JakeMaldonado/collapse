@@ -31,7 +31,7 @@ export interface BlockContext {
   readonly images: ImageRegistry
   readonly sources: SourceRegistry
   /** The inventory as it stood when the turn began; supplies lists are checked against it. */
-  readonly inventory?: () => readonly InventoryItem[]
+  readonly inventory?: () => readonly InventoryItem[] | null
   readonly today?: () => Date
 }
 
@@ -130,7 +130,9 @@ export function buildBlock(kind: ModelBlockKind, raw: string, context: BlockCont
     }
   }
   if (kind === 'supplies') {
-    return { ok: true, block: buildSupplies(parsed.data as SuppliesInput, context.inventory?.() ?? [], context.today?.() ?? new Date()) }
+    const available = context.inventory?.()
+    if (available === null) return { ok: true, block: { type: 'warning', title: 'Supplies unavailable', text: 'Could not check your inventory. Review supplies manually.' } }
+    return { ok: true, block: buildSupplies(parsed.data as SuppliesInput, available ?? [], context.today?.() ?? new Date()) }
   }
   if (kind === 'map') {
     const input = parsed.data as MapInput

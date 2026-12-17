@@ -139,7 +139,7 @@ function picture(map: PrintedMap, options: SheetOptions): string {
 export function mapSheetHtml(map: PrintedMap | 'missing', options: SheetOptions): string {
   const title = options.title ? `<h2 style="font:700 14pt Helvetica,Arial,sans-serif;margin:0 0 6pt">${escapeHtml(options.title)}</h2>` : ''
   const body = map === 'missing' ? `<p style="margin:6pt 0">${NO_MAP_LINE}</p>` : picture(map, options)
-  return `<section>${title}${body}${routeList(options.route, options.units)}</section>`
+  return `<section>${title}${body}<small>Check detail before travel. Overview areas may lack detail. Distances are straight lines.</small>${routeList(options.route, options.units)}</section>`
 }
 
 export interface MapPageOptions {

@@ -68,6 +68,7 @@ async function decide(accept: boolean): Promise<void> {
           <span v-else class="bullet" aria-hidden="true">•</span>
           <span>
             <span class="label">{{ change.label }}</span>
+            <span v-if="change.previous" class="detail">{{ change.previous }} → </span>
             <span v-if="change.detail" class="detail">{{ change.detail }}</span>
           </span>
         </label>

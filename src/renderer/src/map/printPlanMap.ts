@@ -35,5 +35,6 @@ export async function planPrintArgs(plan: Plan): Promise<PlanPrintArgs> {
   if (!config.ok) return { args: [], note: CONFIG_NOTE }
   if (!printCovered(bounds, config.value.regions)) return { args: ['missing'], note: null }
   const map = await renderMapImage({ config: config.value, bounds, features: planFeatures(plan), ...PORTRAIT_PAGE })
+  if (map && !printCovered(map.bounds, config.value.regions)) return {args:['missing'],note:DRAW_NOTE}
   return map ? { args: [map], note: null } : { args: [], note: DRAW_NOTE }
 }

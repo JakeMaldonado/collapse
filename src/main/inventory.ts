@@ -1,3 +1,4 @@
+import { checkpoint } from './vault/durable'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
@@ -117,9 +118,7 @@ export function createInventoryStore(file: string, now: () => Date = () => new D
         }
       }
       await fs.mkdir(path.dirname(file), { recursive: true })
-      const temp = `${file}.${process.pid}.tmp`
-      await fs.writeFile(temp, `${JSON.stringify({ version: 1, items, objects }, null, 2)}\n`)
-      await fs.rename(temp, file)
+        await checkpoint(file,JSON.stringify({ version: 1, items, objects }, null, 2)+"\n")
       return items
     },
   }

@@ -328,6 +328,24 @@ export class DeviceSync {
     this.stopped = true
     clearTimeout(this.timer)
   }
+  async delivery(){
+    await this.start()
+    const view=this.status()
+    const {state,lastSync,message,conflicts}=view
+    const status={state,lastSync,message,conflicts:conflicts.length}
+    const saved=this.state
+    if(!saved||this.locked||saved.joining||this.busy)return {...status,unsent:null}
+    try{
+      const records=await this.options.lock(()=>readRecords(this.options.data,saved.base))
+      if(this.state!==saved)return {...status,unsent:null}
+      const keys=new Set([...Object.keys(saved.base),...Object.keys(records)])
+      const blocked=new Set(conflicts.map(c=>c.key))
+      const unsent=[...keys].filter(k=>!blocked.has(k)&&records[k]!==saved.base[k]).length
+      return {...status,unsent}
+    }catch{
+      return {...status,unsent:null,message:'Could not check unsent records. Review Device Sync.'}
+    }
+  }
   async command(raw: unknown): Promise<VaultReply> {
     await this.start()
     const parsed = commandSchema.safeParse(raw)

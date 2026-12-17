@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '../components/AppIcon.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useLocalDraft } from '../localDraft'
 import type { Note } from '../../../shared/fieldGuideTypes'
 import { renderMarkdown } from '../markdown'
 
@@ -16,7 +17,16 @@ const problem = ref<string | null>(null)
 const saved = ref(false)
 const saving = ref(false)
 
-const load = async (): Promise<void> => void (notes.value = await window.lbc.listNotes())
+const {recovered,pending,stage,clear,discard,notice,issue}=useLocalDraft('note')
+const unavailable=ref(false)
+async function load(){
+  try {
+    notes.value=await window.lbc.listNotes()
+    unavailable.value=false
+  } catch {
+    unavailable.value=true
+  }
+}
 onMounted(load)
 
 const shown = computed(() => {
@@ -28,7 +38,27 @@ const dirty = computed(() => {
   return original ? original.title !== title.value.trim() || original.body !== body.value.trim() : title.value.trim() !== '' || body.value.trim() !== ''
 })
 
+watch([title,body],()=>{
+  if(editing.value && !saving.value){
+    stage(dirty.value ? {title:title.value,body:body.value} : null)
+  }
+})
+
+function resume(){
+  const copy=recovered.value
+  if(!copy || saving.value)return
+  currentId.value=null
+  title.value=copy.title
+  body.value=copy.body
+  editing.value=true
+  preview.value=false
+  recovered.value=undefined
+  problem.value=null
+  saved.value=false
+}
+
 function open(note: Note | null): void {
+  if (saving.value || !discard()) return
   currentId.value = note?.id ?? null
   title.value = note?.title ?? ''
   body.value = note?.body ?? ''
@@ -40,25 +70,37 @@ function open(note: Note | null): void {
 
 async function save(): Promise<void> {
   if (saving.value) return
-  saving.value = true
-  const result = await window.lbc.saveNote({ title: title.value, body: body.value }, currentId.value ?? undefined).finally(() => (saving.value = false))
-  if (!result.ok) return void (problem.value = result.reason)
-  problem.value = null
-  saved.value = true
-  await load()
-  currentId.value = result.value.id
-  title.value = result.value.title
-  body.value = result.value.body
+  saving.value=true
+  try {
+    const result = await window.lbc.saveNote({title:title.value,body:body.value},currentId.value??undefined)
+    if (!result.ok) return void (problem.value = result.reason)
+    problem.value=null
+    saved.value=true
+    clear()
+    currentId.value=result.value.id
+    title.value=result.value.title
+    body.value=result.value.body
+    await load()
+  } catch {
+    problem.value='Could not save this note. Check the data folder and try again.'
+  } finally { saving.value=false }
 }
 
 async function remove(): Promise<void> {
-  if (currentId.value) {
-    const result = await window.lbc.removeNote(currentId.value)
-    if (!result.ok) return void (problem.value = result.reason)
-  }
-  editing.value = false
-  currentId.value = null
-  await load()
+  if(saving.value)return
+  saving.value=true
+  try {
+    if (currentId.value) {
+      const result = await window.lbc.removeNote(currentId.value)
+      if (!result.ok) return void (problem.value = result.reason)
+      clear()
+    } else if(!discard())return
+    editing.value=false
+    currentId.value=null
+    await load()
+  } catch {
+    problem.value='Could not delete this note. Check the data folder and try again.'
+  } finally { saving.value=false }
 }
 const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 </script>
@@ -71,14 +113,21 @@ const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined
         <p class="lead">Write in Markdown and find your notes in local search.</p>
       </div>
       <div class="actions">
-        <button type="button" class="btn primary" data-new-note @click="open(null)">New note</button>
+        <button type="button" class="btn primary" data-new-note :disabled="saving||pending" @click="open(null)">New note</button>
       </div>
     </header>
 
+    <p v-if="unavailable" class="notice bad" role="alert">Notes unavailable. Check the selected data folder.</p>
+    <p v-if="issue" class="notice warn" role="alert">{{issue}}</p>
+    <div v-if="recovered" class="notice row" data-local-note>
+      <span>Unsaved note on this Mac. Resume as a new copy.</span>
+      <button class="btn small" data-resume-note @click="resume">Resume draft</button>
+      <button class="btn quiet small danger" @click="discard">Discard</button>
+    </div>
     <div class="layout">
       <aside v-if="editing || notes.length" class="list">
         <input v-model="filter" class="field" placeholder="Search your notes" aria-label="Search your notes" data-note-search />
-        <div v-if="notes.length === 0" class="empty">
+        <div v-if="!unavailable && notes.length === 0" class="empty">
           <strong>No notes yet</strong>
           Saved notes will appear here.
         </div>
@@ -89,7 +138,7 @@ const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined
           type="button"
           class="card note"
           :class="{ active: editing && note.id === currentId }"
-          :data-note="note.title"
+          :data-note="note.title" :disabled="saving||pending"
           @click="open(note)"
         >
           <span class="note-title">{{ note.title }}</span>
@@ -99,13 +148,14 @@ const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined
 
       <div v-if="editing" class="card editor" data-note-editor>
         <div class="toolbar">
-          <input v-model="title" class="field title-field" placeholder="Title" aria-label="Title of the note" data-note-title @input="saved = false" />
+          <input v-model="title" class="field title-field" placeholder="Title" aria-label="Title of the note" data-note-title maxlength="120" :disabled="saving" @input="saved = false" />
           <button type="button" class="btn small" data-note-preview @click="preview = !preview">{{ preview ? 'Edit' : 'Preview' }}</button>
           <button type="button" class="btn primary small" :disabled="title.trim() === '' || !dirty || saving" data-note-save @click="save">Save</button>
-          <button type="button" class="btn danger small" data-note-remove @click="remove">{{ currentId ? 'Delete' : 'Discard' }}</button>
+          <button type="button" class="btn danger small" data-note-remove :disabled="saving" @click="remove">{{ currentId ? 'Delete' : 'Discard' }}</button>
         </div>
         <p v-if="problem" class="notice bad" role="alert">{{ problem }}</p>
         <p v-else-if="saved && !dirty"><span class="chip ok" data-note-saved>Saved.</span></p>
+        <span v-else-if="notice" class="muted">{{ notice }}</span>
         <!-- renderMarkdown escapes any HTML in the note. -->
         <div v-if="preview" class="prose preview" data-note-rendered v-html="renderMarkdown(body)"></div>
         <textarea
@@ -114,12 +164,12 @@ const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined
           class="field body"
           placeholder="Write in markdown: # headings, - lists, **bold**"
           aria-label="Text of the note"
-          data-note-body
+          data-note-body maxlength="200000" :disabled="saving"
           @input="saved = false"
         ></textarea>
       </div>
       <div v-else-if="notes.length" class="empty">Choose a note, or start a new one.</div>
-      <div v-else class="empty first">
+      <div v-else-if="!unavailable" class="empty first">
         <AppIcon name="notes" :size="32"/>
         <strong>No notes yet</strong>
         <span>Keep field observations, reminders and instructions on this Mac.</span>

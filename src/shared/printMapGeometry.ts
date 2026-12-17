@@ -101,14 +101,20 @@ export function isCovered(bounds: Bounds, regions: readonly MapRegionStatus[]): 
   return regions.some((region) => centreIn(bounds, region))
 }
 
-/**
- * Whether a printout has a map: a detail (province or state) map must contain the centre, unless the area is
- * wide, in which case the overview is enough.
- */
-export function printCovered(bounds: Bounds, regions: readonly MapRegionStatus[]): boolean {
-  const wide = bounds.east - bounds.west > WIDE_SPAN_DEGREES || bounds.north - bounds.south > WIDE_SPAN_DEGREES
-  if (wide) return isCovered(bounds, regions)
-  return regions.some((region) => !region.overview && centreIn(bounds, region))
+/** Require the full viewport to fit the union of installed extents. For each
+ * vertical strip, check that the available latitude intervals have no gaps. */
+export function printCovered(b: Bounds, regions: readonly MapRegionStatus[]): boolean {
+  if (!(b.west < b.east && b.south < b.north)) return false
+  const wide = b.east-b.west > WIDE_SPAN_DEGREES || b.north-b.south > WIDE_SPAN_DEGREES
+  const boxes=regions.filter(r=>r.installed&&(wide||!r.overview)).map(r=>r.bbox).sort((a,c)=>a[1]-c[1])
+  const inside=boxes.flatMap(([west,,east])=>[west,east]).filter(x=>x>b.west&&x<b.east)
+  const cuts=[b.west,...new Set(inside.sort((a,c)=>a-c)),b.east]
+  return cuts.slice(1).every((right,i)=>{
+    const left=cuts[i]!
+    const top=boxes.reduce((y,[west,south,east,north])=>
+      west<=left && east>=right && south<=y ? Math.max(y,north) : y,b.south)
+    return top>=b.north
+  })
 }
 
 /** Two points closer than the given distance, in metres. */

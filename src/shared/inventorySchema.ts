@@ -1,11 +1,8 @@
 import { z } from 'zod'
-import { ITEM_CATEGORIES, ITEM_CONDITIONS } from './inventory'
+import { ITEM_CATEGORIES, ITEM_CONDITIONS, validExpiry } from './inventory'
 
 // Kept apart from inventory.ts so the window, which only needs the types and the matching rules,
 // does not load the validation library.
-const DATE = /^\d{4}-\d{2}-\d{2}$/
-const isDateOrEmpty = (value: string): boolean => value === '' || (DATE.test(value) && !Number.isNaN(Date.parse(value)))
-
 /** The fields of an item, with no defaults: used as they are for a change to an existing item. */
 export const itemFields = z.object({
   name: z.string().trim().min(1).max(120),
@@ -16,7 +13,7 @@ export const itemFields = z.object({
   /** Where it is kept: a room, a vehicle, a cache. */
   location: z.string().trim().max(120),
   /** Expiry date as YYYY-MM-DD, or empty when it does not expire. */
-  expiry: z.string().trim().refine(isDateOrEmpty, 'must be a date like 2027-03-31'),
+  expiry: z.string().trim().refine(validExpiry, 'must be a date like 2027-03-31'),
   notes: z.string().trim().max(1000),
 })
 

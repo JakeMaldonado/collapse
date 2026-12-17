@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { takeReference } from '../keywordSearch'
+import QuickReference from '../components/QuickReference.vue'
 import AppIcon from '../components/AppIcon.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Book, Citation, SearchHit, SearchResponse } from '../../../shared/types'
 import { topicLabel } from '../../../shared/topics'
 import ArticleReader from '../components/ArticleReader.vue'
@@ -27,7 +29,7 @@ const shelves = computed(() => {
 const hitCount = computed(() => results.value?.groups.reduce((sum, group) => sum + group.hits.length, 0) ?? 0)
 
 async function loadBooks(): Promise<void> {
-  const result = await window.lbc.listBooks()
+  const result = await window.lbc.listBooks().catch(() => ({ ok: false as const, reason: 'Could not load installed books.' }))
   if (result.ok) {
     books.value = result.value
     problem.value = null
@@ -45,15 +47,21 @@ async function runSearch(): Promise<void> {
     return
   }
   searching.value = true
-  const result = await window.lbc.searchLibrary(text)
+  const result = await window.lbc.searchLibrary(text).catch(() => ({ ok: false as const, reason: 'Could not search the installed library.' }))
   // A slower, older search must not replace the results of a newer one.
   if (ticket !== latestSearch) return
   searching.value = false
-  if (result.ok) results.value = result.value
-  else problem.value = result.reason
+  if (result.ok) {
+    problem.value = null
+    results.value = { ...result.value, groups: result.value.groups.filter(g => !/^doc:(card|note):/.test(g.book.id)) }
+  } else problem.value = result.reason
 }
 
+onUnmounted(() => clearTimeout(timer))
 watch(query, () => {
+  latestSearch++
+  results.value = null
+  searching.value = !!query.value.trim()
   clearTimeout(timer)
   timer = setTimeout(() => void runSearch(), SEARCH_DELAY_MS)
 })
@@ -69,7 +77,15 @@ watch(
   },
   { immediate: true },
 )
-onMounted(loadBooks)
+onMounted(() => {
+  const reference = takeReference()
+  if (reference) {
+    readerRequest.value = null
+    open.value = null
+    query.value = reference
+  }
+  void loadBooks()
+})
 </script>
 
 <template>
@@ -78,7 +94,7 @@ onMounted(loadBooks)
       <header class="page-header">
         <div>
           <h1>Library</h1>
-          <p class="lead">Browse the books and documents on this Mac.</p>
+          <p class="lead">Search guide cards, notes, books and documents on this Mac.</p>
         </div>
       </header>
       <label class="searchbox">
@@ -92,6 +108,8 @@ onMounted(loadBooks)
         data-library-search
         />
       </label>
+      <QuickReference :query="query" />
+      <p v-if="searching" class="muted" role="status">Searching books and documents…</p>
       <p v-if="problem" class="notice bad" role="alert">{{ problem }}</p>
 
       <template v-if="results">
@@ -105,7 +123,7 @@ onMounted(loadBooks)
             <span class="group-title">{{ group.book.title }}</span>
             <span class="muted">{{ group.total.toLocaleString() }} match{{ group.total === 1 ? '' : 'es' }} · {{ topicLabel(group.book.topic) }}</span>
           </header>
-          <button v-for="hit in group.hits" :key="hit.path" class="hit" :data-hit="hit.path" @click="openHit(hit)">
+          <button v-for="(hit, index) in group.hits" :key="`${hit.path}/${index}`" class="hit" :data-hit="hit.path" @click="openHit(hit)">
             <span class="hit-title">{{ hit.title }}</span>
             <span v-if="hit.snippet.length" class="snippet">
               <template v-for="(part, index) in hit.snippet" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
@@ -114,12 +132,12 @@ onMounted(loadBooks)
           </button>
         </section>
         <div v-if="!searching && results.groups.length === 0" class="empty">
-          <strong>{{ results.failedBooks?.length || results.slowBooks.length ? 'Search incomplete' : 'Nothing found' }}</strong>
-          Nothing in the library matches “{{ results.query }}”.
+          <strong>{{ results.failedBooks?.length || results.slowBooks.length ? 'Search incomplete' : 'No book or document matches' }}</strong>
+          No matches in the books and documents searched.
         </div>
       </template>
 
-      <template v-else>
+      <template v-else-if="!query.trim()">
         <div v-if="!problem && books.length === 0" class="empty">
           <strong>No library packs installed</strong>
           Run <code>scripts/setup install --tier lean</code> to add them.

@@ -1,3 +1,8 @@
+import { reserve } from './fieldPower'
+import { printBrief, power, copyRecords } from './fieldActions'
+import { localDraft } from './localDrafts'
+import { household, inspectPlans, strictPlans, usablePlan } from './fieldRecords'
+import { createManualPlan } from './manualPlan'
 import { editGuard, screensFor, targets } from './editGuard'
 import { DeviceSync } from './vault/service'
 import { storage } from './vault/storage'
@@ -237,6 +242,26 @@ function startDeviceSync(window: BrowserWindow, setup: ReturnType<typeof createO
     },
   })
   const trusted = new URL(devUrl ?? pathToFileURL(path.join(here,'../renderer/index.html'))).href
+  function field(channel:string,run:(raw:unknown)=>Promise<unknown>) {
+    ipcMain.handle(channel,(event,raw:unknown)=>{
+      if(event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame||
+        event.senderFrame.url!==trusted)throw new Error('Untrusted local request')
+      return attempt(async()=>run(raw))
+    })
+  }
+  field(CHANNELS.household,raw=>sharing.withLock(()=>household({
+    dir:dataDir, plans:planStore, people:()=>peopleStore.list(),stock:()=>inventory.list(),
+  },raw)))
+  field(CHANNELS.createManualPlan,raw=>{
+    const id=(raw as {id?:unknown})?.id
+    return guardedWrite(typeof id==='string'?['plan/'+id]:[],async()=>
+      createManualPlan(raw,planStore,await peopleStore.list().catch(()=>[]),sharing.savePlanUnlocked))
+  })
+  field(CHANNELS.copyRecords,raw=>copyRecords(dataDir,raw,async()=>(await settings.read()).sharedPlansFolder,sharing.withLock))
+  field(CHANNELS.printBrief,raw=>printBrief(raw,id=>usablePlan(planStore,id,()=>inventory.list())))
+  field(CHANNELS.power,power)
+  field(CHANNELS.delivery,()=>sync.delivery())
+  field(CHANNELS.draft,raw=>sharing.withLock(()=>localDraft(dataDir,raw)))
   ipcMain.on(CHANNELS.beginView, event => {
     if (event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame &&
         event.senderFrame.url === trusted) edits.beginView()
@@ -331,7 +356,7 @@ async function main(): Promise<void> {
   })
 
   const askService = createAskService(() => ({
-    chat: createChat(ollamaUrl()),
+    chat: createChat(ollamaUrl(),reserve.protect(fetch)),
     citationAllowed: packAccess.citationAllowed,
     library,
     documents,
@@ -349,6 +374,7 @@ async function main(): Promise<void> {
     inventory: () => inventory.list(),
     proposals,
     plans: planStore,
+    readPlanList:()=>strictPlans(planStore),
     routes: routeStore,
     coverage: coverageFor(manifest),
     model: manifest.model.chat,
@@ -356,6 +382,7 @@ async function main(): Promise<void> {
   }), conversationStore, askClaude(() => connection.isOnline()))
   app.once('before-quit', () => askService.stopAll())
   ipcMain.handle(CHANNELS.askSend, (event, conversationId: unknown, question: unknown, provider: unknown) =>
+    reserve.enabled()?event.sender.send(CHANNELS.askEvent,conversationId,{type:'error',message:'Reserve mode is on. Turn it off in Power to use AI.'}):
     edits.withModel(() => askService.send(conversationId, question, (id, askEvent) => {
       if (!event.sender.isDestroyed()) event.sender.send(CHANNELS.askEvent, id, askEvent)
     }, provider)),
@@ -377,12 +404,12 @@ async function main(): Promise<void> {
   const [objectCatalogue, recipeCatalogue] = await Promise.all([loadObjectClasses(path.join(contentDir, 'objects')), loadRecipes(path.join(contentDir, 'recipes'))])
   for (const problem of [...objectCatalogue.problems, ...recipeCatalogue.problems]) console.error(`Catalogue entry skipped: ${problem}`)
   const salvage = { classes: objectCatalogue.entries, recipes: recipeCatalogue.entries, owned: () => inventory.objects() }
-  ipcMain.handle(CHANNELS.salvageObjects, async () => (await inventory.objects().catch(() => [])).map((object) => ({ object, breakdown: breakdownOfOwned(object, salvage.classes) })))
+  ipcMain.handle(CHANNELS.salvageObjects, async () => (await inventory.objects().catch(()=>{throw new Error('Equipment unavailable. Check your data folder.')})).map((object) => ({ object, breakdown: breakdownOfOwned(object, salvage.classes) })))
   ipcMain.handle(CHANNELS.salvagePreview, (_event, name: unknown) => {
     const entry = typeof name === 'string' && name.length <= 120 ? findObjectClass(salvage.classes, name) : null
     return entry ? breakdownFor(entry, name as string) : null
   })
-  ipcMain.handle(CHANNELS.salvageRecipes, async () => whatCanBeMade(salvage.recipes, await inventory.list().catch(() => []), await inventory.objects().catch(() => []), salvage.classes, new Date()))
+  ipcMain.handle(CHANNELS.salvageRecipes, async () => whatCanBeMade(salvage.recipes, await inventory.list().catch(()=>{throw new Error('Supplies unavailable. Check your data folder.')}), await inventory.objects().catch(()=>{throw new Error('Equipment unavailable. Check your data folder.')}), salvage.classes, new Date()))
   const loadedCards = await loadCards(path.join(contentDir, 'field-guide'))
   for (const problem of loadedCards.problems) console.error(`Field Guide card skipped: ${problem}`)
   fieldCards = loadedCards.cards
@@ -397,17 +424,28 @@ async function main(): Promise<void> {
     if (setup.busy() || mapJobs) throw new Error('Wait for downloads to finish before changing folders.')
     return chooseDataDir(false)
   }))
-  ipcMain.handle(CHANNELS.notesList, () => noteStore.list().catch(() => []))
+  ipcMain.handle(CHANNELS.notesList,event=>noteStore.list(()=>event.sender.send(CHANNELS.incomplete,'Some notes could not be opened. Check your data folder.')).catch(()=>{throw new Error('Notes unavailable. Check your data folder.')}))
   ipcMain.handle(CHANNELS.notesSave, (_event, note: unknown, id: unknown) => attempt(() => guardedWrite(typeof id === 'string' ? [`note/${id}`] : [], () => noteStore.save(note, id))))
-  ipcMain.handle(CHANNELS.notesRemove, (_event, id: unknown) => attempt(async () => (await guardedWrite([`note/${id}`], () => noteStore.remove(id)), null)))
+  ipcMain.handle(CHANNELS.notesRemove, (_event, id: unknown) => attempt(async () => {
+    const fresh=edits.check(['note/'+id])
+    const choice=await dialog.showMessageBox({type:'warning',buttons:['Cancel','Delete note'],cancelId:0,defaultId:0,
+      message:'Delete this note? The deletion can sync to paired Macs.'})
+    if(choice.response!==1)throw new Error('Deletion cancelled. Your note is unchanged.')
+    await sharing.withLock(()=>{fresh();return noteStore.remove(id)})
+    return null
+  }))
   registerMap(manifest, setup.busy)
   sharing.restart().catch((error: Error) => console.log(`Shared plans could not be started: ${error.message}`))
-  ipcMain.handle(CHANNELS.plansList, () => planStore.list().catch(() => []))
-  ipcMain.handle(CHANNELS.plansView, (_event, id: unknown) => attempt(async () => planStore.view(id, await inventory.list())))
+  ipcMain.handle(CHANNELS.plansList,async event=>{
+    const {plans,skipped}=await inspectPlans(planStore)
+    if(skipped)event.sender.send(CHANNELS.incomplete,'Some plan files could not be opened. Check your data folder.')
+    return plans
+  })
+  ipcMain.handle(CHANNELS.plansView, (_event, id: unknown) => attempt(async () => usablePlan(planStore,id,()=>inventory.list())))
   ipcMain.handle(CHANNELS.plansSetTask, (_event, id: unknown, taskId: unknown, done: unknown) =>
     attempt(async () => {
       await sharing.setTaskDone(id, taskId, done, edits.check([`plan/${id}`]))
-      return planStore.view(id, await inventory.list())
+      return usablePlan(planStore,id,()=>inventory.list())
     }),
   )
   ipcMain.handle(CHANNELS.plansRemove, (_event, id: unknown) =>
@@ -420,7 +458,7 @@ async function main(): Promise<void> {
     attempt(async () => {
       if (typeof shared !== 'boolean') throw new Error('That request was not valid.')
       await sharing.setShared(id as string, shared, edits.check([`plan/${id}`]))
-      return planStore.view(id as string, await inventory.list())
+      return usablePlan(planStore,id,()=>inventory.list())
     }),
   )
   ipcMain.handle(CHANNELS.syncSettings, async () => syncSettingsOf(await settings.read()))
@@ -437,14 +475,14 @@ async function main(): Promise<void> {
       return plan ? sharing.withLock(() => planStore.importPlan(withoutSharing(plan))) : null
     }),
   )
-  ipcMain.handle(CHANNELS.peopleList, () => peopleStore.list().catch(() => []))
+  ipcMain.handle(CHANNELS.peopleList, () => peopleStore.list().catch(()=>{throw new Error('People unavailable. Check your data folder.')}))
   ipcMain.handle(CHANNELS.peopleApply, (_event, changes: unknown) => attempt(() => guardedWrite(targets('people', changes), () => peopleStore.apply(Array.isArray(changes) ? changes : []))))
-  ipcMain.handle(CHANNELS.inventoryList, () => inventory.list().catch(() => []))
+  ipcMain.handle(CHANNELS.inventoryList, () => inventory.list().catch(()=>{throw new Error('Supplies unavailable. Check your data folder.')}))
   ipcMain.handle(CHANNELS.inventoryApply, (_event, changes: unknown) => attempt(() => guardedWrite(targets('inventory', changes), () => inventory.apply(Array.isArray(changes) ? changes : []))))
   ipcMain.handle(CHANNELS.inventoryParse, (_event, text: unknown) =>
     edits.withModel(() => attempt(async () => {
       if (typeof text !== 'string' || text.trim() === '' || text.length > 20_000) throw new Error('Paste a list of up to 20,000 characters.')
-      const changes = await parseSupplyList(text, createChat(ollamaUrl()), manifest.model.chat, numCtx, AbortSignal.timeout(300_000))
+      const changes = await parseSupplyList(text, createChat(ollamaUrl(),reserve.protect(fetch)), manifest.model.chat, numCtx, AbortSignal.timeout(300_000))
       if (changes.length === 0) throw new Error('No items were found in that text.')
       return proposeItemChanges(proposals, 'Add the items from your list', changes, await inventory.list())
     })),
@@ -649,11 +687,11 @@ function registerMap(manifest: Manifest, setupBusy: () => boolean): void {
   ipcMain.handle(CHANNELS.mapInstall, (_event, regionId: unknown) => mapJob(() => maps.install(regionId)).catch((error: Error) => sendToWindows(CHANNELS.mapEvent, { type: 'failed', regionId: String(regionId), message: error.message })))
   ipcMain.handle(CHANNELS.mapRemove, (_event, regionId: unknown) => attempt(async () => (await mapJob(() => maps.remove(regionId)), await refreshLocal(manifest), null)))
   ipcMain.handle(CHANNELS.placesSearch, (_event, query: unknown) => (typeof query === 'string' && query.length <= 200 ? (placeIndex()?.search(query) ?? []) : []))
-  ipcMain.handle(CHANNELS.pinsList, () => pins.list().catch(() => []))
+  ipcMain.handle(CHANNELS.pinsList, () => pins.list().catch(()=>{throw new Error('Pins unavailable. Check your data folder.')}))
   ipcMain.handle(CHANNELS.pinsAdd, (_event, pin: unknown) => attempt(() => sharing.withLock(() => pins.add(pin))))
   ipcMain.handle(CHANNELS.pinsUpdate, (_event, id: unknown, pin: unknown) => attempt(() => guardedWrite([`pin/${id}`], () => pins.update(id, pin))))
   ipcMain.handle(CHANNELS.pinsRemove, (_event, id: unknown) => attempt(async () => (await guardedWrite([`pin/${id}`], () => pins.remove(id)), null)))
-  ipcMain.handle(CHANNELS.routesList, () => routeStore.list().catch(() => []))
+  ipcMain.handle(CHANNELS.routesList, () => routeStore.list().catch(()=>{throw new Error('Routes unavailable. Check your data folder.')}))
   ipcMain.handle(CHANNELS.routesAdd, (_event, route: unknown) => attempt(() => sharing.withLock(() => routeStore.add(route))))
   ipcMain.handle(CHANNELS.routesUpdate, (_event, id: unknown, route: unknown) => attempt(() => guardedWrite([`route/${id}`], () => routeStore.update(id, route))))
   ipcMain.handle(CHANNELS.routesRemove, (_event, id: unknown) => attempt(async () => (await guardedWrite([`route/${id}`], () => routeStore.remove(id)), null)))
@@ -683,7 +721,7 @@ async function openDocuments(manifest: Manifest): Promise<void> {
   try {
     if (quitting) return
     const store = documents?.store ?? openDocumentStore(dataPaths(dataDir).index, packAccess.documentAllowed)
-    const embedder = createEmbedder(ollamaUrl(), manifest.model.embedding)
+    const embedder = createEmbedder(ollamaUrl(), manifest.model.embedding,reserve.protect(fetch))
     try {
       docServer ??= await startDocServer(dataDir, store)
     } catch (error) {

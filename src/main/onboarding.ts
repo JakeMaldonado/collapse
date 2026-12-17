@@ -108,11 +108,12 @@ async function save(options: Options, action: Extract<Action, { action: 'finish'
   await writeFileAtomic(profileFile(dataDir), JSON.stringify({ name: selected.name }))
 }
 
-async function provision(options: Options, plan: OnboardingPlan, update: (job: Job) => void): Promise<void> {
+async function provision(options: Options, plan: OnboardingPlan, update: (job: Job) => void,pending:string): Promise<void> {
   const progress = (message: string) => update({ phase: 'running', message, plan })
   try {
     const problem = await downloadSelection(options, plan, progress)
     await options.onInstalled()
+    if(!problem)await fs.unlink(pending)
     if (problem) update({ phase: 'failed', message: problem, plan })
     else update({ phase: 'done', message: 'Downloads complete. Reopen Collapse to reload all content.', plan })
   } catch {
@@ -126,6 +127,15 @@ export function createOnboarding(options: Options) {
   let firstRun = !!options.reopen || freshFolder(dataDir)
   let changing = false
   let job: Job = { phase: 'idle', plan: null, message: '' }
+  const pending = path.join(dataDir,'setup-pending.json')
+  const restored = fs.readFile(pending,'utf8').then(text=>{
+    const action=command.parse(JSON.parse(text))
+    if(action.action!=='install') throw new Error('Invalid selection')
+    const plan={tier:action.tier,regions:action.regions,ai:action.ai}
+    job={plan,phase:'failed',message:'Unfinished downloads. Review your choices before retrying.'}
+  }).catch((error:NodeJS.ErrnoException)=>{
+    if(error.code!=='ENOENT') job={phase:'failed',plan:null,message:'Saved selections unreadable. Choose downloads again.'}
+  })
   const busy = () => changing || job.phase === 'running'
 
   async function change(action: Exclude<Action, { action: 'status' }>): Promise<string | null> {
@@ -137,8 +147,10 @@ export function createOnboarding(options: Options) {
         const plan = { tier: action.tier, regions: action.regions, ai: action.ai }
         const error = await validatePlan(options, plan)
         if (error) return error
+        await fs.mkdir(dataDir,{recursive:true,mode:0o700})
+        await writeFileAtomic(pending,JSON.stringify(action))
         job = { phase: 'running', message: 'Preparing downloads…', plan }
-        void provision(options, plan, next => { job = next })
+        void provision(options, plan, next => { job = next },pending)
       } else {
         await save(options, action)
         firstRun = false
@@ -152,6 +164,7 @@ export function createOnboarding(options: Options) {
   }
 
   async function run(input: unknown): Promise<OnboardingStatus> {
+    await restored
     const parsed = command.safeParse(input)
     const error = !parsed.success ? 'Check names, choices and download confirmation.'
       : parsed.data.action === 'status' ? null : await change(parsed.data)

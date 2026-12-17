@@ -57,3 +57,12 @@ onboarding.json
 *.vault
 *.vault.*
 device-sync/
+
+# Private machine state, unsaved drafts and offline record copies
+today-local.json
+setup-pending.json
+draft-*-local.json
+*.collapse-records
+Collapse backup-*/
+Collapse restored-*/
+.incomplete-*/

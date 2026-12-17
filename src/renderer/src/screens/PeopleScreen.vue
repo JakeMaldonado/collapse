@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
-import { CAPACITIES, CAPACITY_LABELS, summarisePeople, type Capacity, type Person } from '../../../shared/people'
+import { CAPACITIES, CAPACITY_LABELS, capacityLabel, needsCapacityCheck, summarisePeople, type Capacity, type Person } from '../../../shared/people'
 
 const CAPACITY_TONE: Record<Capacity, string> = { full: 'ok', light: 'warn', care: 'bad' }
 
@@ -9,9 +9,13 @@ const people = ref<Person[]>([])
 const problem = ref<string | null>(null)
 /** Id of the person being edited, "new" for a new one, or null when the form is closed. */
 const editing = ref<string | null>(null)
-const form = ref({ name: '', age: '', role: '', skills: '', conditions: '', needs: '', capacity: 'full' as Capacity, notes: '' })
+const form = ref({ name: '', age: '', role: '', skills: '', conditions: '', needs: '', capacity: '' as Capacity|'', notes: '' })
 
-const load = async (): Promise<void> => void (people.value = await window.lbc.listPeople())
+const unavailable=ref(false)
+const load = async (): Promise<void> => {
+  try { people.value=await window.lbc.listPeople() }
+  catch { unavailable.value=true; problem.value='People unavailable. Check your data folder before editing.' }
+}
 onMounted(load)
 const summary = computed(() => summarisePeople(people.value))
 
@@ -28,7 +32,7 @@ function open(person: Person | null): void {
     skills: person?.skills.join(', ') ?? '',
     conditions: person?.conditions.join(', ') ?? '',
     needs: person?.needs.join(', ') ?? '',
-    capacity: person?.capacity ?? 'full',
+    capacity: person && !needsCapacityCheck(person)?person.capacity:'',
     notes: person?.notes ?? '',
   }
 }
@@ -48,11 +52,16 @@ async function save(): Promise<void> {
   // A number field hands back a number once typed in, and text when empty.
   const typed = String(form.value.age).trim()
   const age = typed === '' ? null : Number(typed)
+  if(!form.value.capacity || (age!==null&&age<18&&form.value.capacity==='full')){
+    problem.value='Review capacity. For a minor, choose a limited role or care with a caregiver.'
+    return
+  }
   const person = { name: form.value.name, age, role: form.value.role, skills: toList(form.value.skills), conditions: toList(form.value.conditions), needs: toList(form.value.needs), capacity: form.value.capacity, notes: form.value.notes }
   if (await apply([editing.value === 'new' ? { op: 'add', person } : { op: 'update', id: editing.value, person }])) editing.value = null
 }
 
 async function remove(person: Person): Promise<void> {
+  if(!window.confirm('Remove this person? The change can sync to paired Macs.'))return
   if (await apply([{ op: 'remove', id: person.id }]) && editing.value === person.id) editing.value = null
 }
 </script>
@@ -62,10 +71,10 @@ async function remove(person: Person): Promise<void> {
     <header class="page-header">
       <div>
         <h1>People</h1>
-        <p class="lead">Who is in the group, what they can do and what they need. The assistant plans around them and suggests who does what.</p>
+        <p class="lead">Who is in the group, what they can do and what they need. Confirm participation and assignments in each plan.</p>
       </div>
       <div class="actions">
-        <button type="button" class="btn primary" data-add-person @click="open(null)">Add a person</button>
+        <button type="button" class="btn primary" data-add-person :disabled="unavailable" @click="open(null)">Add a person</button>
       </div>
     </header>
     <p v-if="problem" class="notice bad" role="alert">{{ problem }}</p>
@@ -78,8 +87,9 @@ async function remove(person: Person): Promise<void> {
       <label class="label wide">Health conditions<input v-model="form.conditions" class="field" placeholder="e.g. asthma, sprained ankle, pregnant, allergy to penicillin" data-person-conditions /></label>
       <label class="label wide">Depends on<input v-model="form.needs" class="field" placeholder="e.g. insulin, glasses, inhaler, gluten-free food" data-person-needs /></label>
       <label class="label">Work they can do
-        <select v-model="form.capacity" class="field" data-person-capacity>
-          <option v-for="capacity in CAPACITIES" :key="capacity" :value="capacity">{{ CAPACITY_LABELS[capacity] }}</option>
+        <select v-model="form.capacity" class="field" data-person-capacity required>
+          <option value="" disabled>Confirm capacity</option>
+          <option v-for="capacity in CAPACITIES" :disabled="capacity==='full' && String(form.age)!=='' && Number(form.age)<18" :key="capacity" :value="capacity">{{ CAPACITY_LABELS[capacity] }}</option>
         </select>
       </label>
       <label class="label wide">Notes<input v-model="form.notes" class="field" maxlength="2000" data-person-notes /></label>
@@ -96,7 +106,7 @@ async function remove(person: Person): Promise<void> {
       <div class="stat"><span class="stat-value">{{ summary.byCapacity.care }}</span><span class="stat-label">need care</span></div>
       <div v-if="summary.children" class="stat"><span class="stat-value">{{ summary.children }}</span><span class="stat-label">under 14</span></div>
     </div>
-    <div v-else class="empty">
+    <div v-else-if="!unavailable" class="empty">
         <AppIcon name="people" :size="32"/>
       <strong>Nobody is recorded yet</strong>
       Add yourself first. The assistant then sizes plans and supplies for the people you list.
@@ -108,7 +118,7 @@ async function remove(person: Person): Promise<void> {
           <span class="name">{{ person.name }}</span>
           <span v-if="person.age !== null" class="muted">{{ person.age }}</span>
           <span v-if="person.role" class="muted">{{ person.role }}</span>
-          <span class="chip" :class="CAPACITY_TONE[person.capacity]" data-capacity>{{ CAPACITY_LABELS[person.capacity] }}</span>
+          <span class="chip" :class="needsCapacityCheck(person)?'warn':CAPACITY_TONE[person.capacity]"  data-capacity>{{ capacityLabel(person) }}</span>
         </div>
         <p v-if="person.skills.length" class="line"><strong>Skills:</strong> {{ person.skills.join(', ') }}</p>
         <p v-if="person.conditions.length" class="line conditions" data-conditions><strong>Conditions:</strong> {{ person.conditions.join(', ') }}</p>

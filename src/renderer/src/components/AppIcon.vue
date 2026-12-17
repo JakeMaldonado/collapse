@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Outline icons on a 24-unit grid, drawn here so the app needs no icon font or remote asset.
 const PATHS: Record<string, string> = {
+  today: 'M3 11 12 3l9 8v10H3z M9 21v-7h6v7',
+  power: 'M3 6h16v12H3z M22 10v4 M12 8l-3 5h4l-2 3',
   sync: 'M4 10a8 8 0 0 1 14-3l2 3M20 5v5h-5M20 14A8 8 0 0 1 6 17l-2-3M4 19v-5h5',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6',
   cloud: "M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9Z",

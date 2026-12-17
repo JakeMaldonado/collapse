@@ -118,16 +118,22 @@ export async function downloadSelection(options: DownloadOptions, plan: Onboardi
   if ((plan.tier || plan.regions.length) && await ctx.freeBytes(ctx.dataDir) < DISK_RESERVE_BYTES) {
     return 'Keep at least 10 GB free on the download drive.'
   }
-  if (plan.tier) {
-    progress('Checking Kiwix and the library catalog…')
-    const result = await install(ctx, plan.tier, 'library')
-    if (result === EXIT_NO_SPACE) return 'The library needs more space, including a 10 GB reserve.'
-    if (result !== EXIT_OK) return 'Some library packs could not be installed. Check your connection and retry.'
+  const jobs: [string,()=>Promise<string|null>][]=[]
+  if(plan.tier) {
+    const tier=plan.tier
+    jobs.push(['Library',async()=>{
+      const result = await install(ctx,tier,'library')
+      if(result===EXIT_NO_SPACE)return 'The library needs more space, including a 10 GB reserve.'
+      return result===EXIT_OK?null:'Some library packs could not be installed. Check your connection and retry.'
+    }])
   }
-  if (plan.regions.length) {
-    progress('Checking map downloads…')
-    const problem = await maps(ctx, plan.regions)
-    if (problem) return problem
+  if(plan.regions.length)jobs.push(['Maps',()=>maps(ctx,plan.regions)])
+  if(plan.ai)jobs.push(['Local AI',()=>models(ctx)])
+  const results:string[]=[]
+  for(const [name,run] of jobs){
+    progress([...results,'Checking '+name+'…'].join(' · '))
+    const issue=await run().catch(()=> 'Interrupted. Check available space and connectivity.')
+    results.push(name+' — '+(issue??'complete'))
   }
-  return plan.ai ? models(ctx) : null
+  return results.every(result=>result.endsWith(' — complete'))?null:results.join(' · ')
 }

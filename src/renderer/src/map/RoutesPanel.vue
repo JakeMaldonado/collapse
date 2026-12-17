@@ -27,11 +27,12 @@ const count = computed(() => props.draft?.waypoints.length ?? 0)
 <template>
   <aside class="side floating" data-routes-panel>
     <h2 class="card-title">Routes</h2>
+    <slot />
     <template v-if="draft">
       <p v-if="draft.id === null" class="muted">Click the map to add waypoints in order.</p>
-      <input :value="draft.name" class="field" placeholder="Name" aria-label="Route name" data-route-name @input="emit('name', ($event.target as HTMLInputElement).value)" />
-      <textarea :value="draft.note" class="field" rows="2" placeholder="Note" aria-label="Route note" data-route-note @input="emit('note', ($event.target as HTMLTextAreaElement).value)"></textarea>
-      <p class="total" data-route-total>Total {{ length(totalKm(draft.waypoints)) }}</p>
+      <input :value="draft.name" class="field" placeholder="Name" aria-label="Route name" data-route-name maxlength="120" @input="emit('name', ($event.target as HTMLInputElement).value)" />
+      <textarea :value="draft.note" class="field" rows="2" placeholder="Note" aria-label="Route note" data-route-note maxlength="2000" @input="emit('note', ($event.target as HTMLTextAreaElement).value)"></textarea>
+      <p class="total" data-route-total>Straight-line total {{ length(totalKm(draft.waypoints)) }}</p>
       <ol class="waypoints">
         <li v-for="(point, index) in draft.waypoints" :key="index" class="waypoint" :data-waypoint="index + 1">
           <span class="row-title">{{ index + 1 }}. {{ formatCoordinates(point.lat, point.lon) }}</span>
@@ -85,4 +86,5 @@ const count = computed(() => props.draft?.waypoints.length ?? 0)
 .waypoint { display: flex; flex-direction: column; gap: 3px; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--text-s); }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .btn.wide { width: 100%; }
+@container (max-width:845px){.side{top:106px}}
 </style>

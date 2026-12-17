@@ -6,10 +6,14 @@ A desktop reference library and planning tool for Apple Silicon Macs. Download b
 
 Keep the checkout separate from your data. Use a path such as `~/Code/collapse-desktop`. The default data folder is `~/Collapse`. On many Macs, `~/collapse` and `~/Collapse` identify the same folder.
 
+**Already offline?** Skip downloads and open Today → New plan. For a practice run, follow the [offline rehearsal](docs/SETUP.md#offline-rehearsal). Content includes an offline drill and local record backups.
+
 ## What you can do offline
 
 | Screen | Try it |
 |---|---|
+| Today | Start a plan without AI, choose participants and check assignments, supply gaps and changes in needs. Preview a handout before printing. |
+| Power | Watch battery, app CPU and memory, and thermal state. Reserve pauses AI for this session. |
 | Ask | Ask local Qwen to look up a bowline, then open its citation. |
 | Library | Search installed Kiwix archives and imported documents. |
 | Map | Find a place, save a pin, draw a route or print a map for a region you installed. |

@@ -55,7 +55,7 @@ export function systemPrompt(allBooks: readonly Book[], now: Date, homeCondition
         ? ['', 'No people are recorded yet. If who is in the group matters to the answer, ask.']
         : [
             '',
-            'The people in the group. This list is complete and current: use it, and do not ask the person to tell you who is in the group. Plan and advise around them: size food, water, shelter and medicine for this many; give each job to someone whose skills and condition suit it, by name; do not give heavy or risky work to someone on light duties, and give none to someone who needs care; count what each person depends on as needed supplies; and say when a job needs a skill nobody has.',
+            'The people in the group. This list is complete and current only as a snapshot of saved records. Confirm participation, needs and availability. Never infer ability, suggest dosing or assign work yourself. List each dependency. Only repeat assignments explicitly requested by the user. Never give heavy work to children or people on light duties and give none to someone who needs care.',
             people,
             'You cannot change this list yourself. If the person tells you about someone joining, leaving, or a change in their condition or skills, suggest it with propose_people_change; it only takes effect when they accept it.',
           ]),

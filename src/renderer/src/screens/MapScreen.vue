@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useLocalDraft } from '../localDraft'
 import { formatCoordinates, parseCoordinates } from '../../../shared/coordinates'
+import { linkedPin } from '../../../shared/inventoryLocations'
+import { unavailableReason } from '../../../shared/inventoryAllocation'
 import type { InventoryItem } from '../../../shared/inventory'
 import type { PlanSummary } from '../../../shared/plan'
 import { insertWaypoint, moveWaypoint, removeWaypoint, type RouteDraft, type Waypoint } from '../../../shared/routes'
@@ -35,6 +38,9 @@ const ownLayers = reactive({ plans: true, supplies: true })
 const routes = ref<Route[]>([])
 /** The route being drawn (no id yet) or shown and edited (with the id of a saved route). */
 const draft = ref<RouteDraft | null>(null)
+const routeDraft=useLocalDraft('route')
+const routeBusy=ref(false)
+const routePending=computed(()=>routeDraft.pending.value||routeBusy.value)
 /** Points the map should frame, set when a saved route is chosen. */
 const fit = ref<[number, number][] | null>(null)
 const pinForm = reactive({ open: false, id: null as string | null, name: '', kind: 'other' as PinKind, note: '' })
@@ -51,7 +57,7 @@ const editableLine = computed(() => (draft.value ? draft.value.waypoints.map(toP
 const features = computed<MapFeatures>(() => ({
   markers: [
     ...(config.value?.home ? [{ lat: config.value.home.lat, lon: config.value.home.lon, label: `Home: ${config.value.home.name}`, kind: 'home' }] : []),
-    ...pins.value.map((pin): MapMarker => ({ lat: pin.lat, lon: pin.lon, label: suppliesAt(pin.name) ? `${pin.name} · ${suppliesAt(pin.name)} item${suppliesAt(pin.name) === 1 ? '' : 's'}` : pin.name, kind: pin.kind, id: pin.id })),
+    ...pins.value.map((pin): MapMarker => ({ lat: pin.lat, lon: pin.lon, label: supplyLabel(pin), kind: pin.kind, id: pin.id })),
     ...(ownLayers.plans ? plans.value.filter((plan) => plan.lat !== null && plan.lon !== null).map((plan): MapMarker => ({ lat: plan.lat!, lon: plan.lon!, label: `Plan: ${plan.title}`, kind: 'plan', id: plan.id })) : []),
     ...(extra.value?.markers ?? []),
     ...(picked.value ? [{ lat: picked.value.lat, lon: picked.value.lon, label: picked.value.label, kind: 'result' }] : []),
@@ -59,11 +65,21 @@ const features = computed<MapFeatures>(() => ({
   lines: [...(extra.value?.lines ?? []), ...routeLines.value],
   areas: extra.value?.areas ?? [],
 }))
-/** How many recorded supplies are kept at a place, matched by the name of the pin. */
-function suppliesAt(pinName: string): number {
-  if (!ownLayers.supplies) return 0
-  const name = pinName.trim().toLowerCase()
-  return inventory.value.filter((item) => item.location.trim().toLowerCase() === name).length
+/** Explicit links survive a rename. A free-text place has to identify exactly one pin. */
+const lotsPerPin = computed(() => {
+  const counts = new Map<string, number>()
+  if (!ownLayers.supplies) return counts
+  const today = new Date()
+  for (const item of inventory.value) {
+    if (unavailableReason(item, today)) continue
+    const id = linkedPin(item.location, pins.value)
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+})
+function supplyLabel(pin: Pin): string {
+  const count = lotsPerPin.value.get(pin.id)
+  return count ? `${pin.name} · ${count} lot${count === 1 ? '' : 's'}` : pin.name
 }
 
 const missingDetail = computed<MapRegionStatus[]>(() => (picked.value && config.value ? missingDetailAt(picked.value.lat, picked.value.lon, config.value.regions) : []))
@@ -86,8 +102,15 @@ async function loadConfig(): Promise<void> {
     problem.value = null
   } else problem.value = result.reason
 }
-const loadPins = async (): Promise<void> => void (pins.value = await window.lbc.listPins())
-const loadRoutes = async (): Promise<void> => void (routes.value = await window.lbc.listRoutes())
+const unavailable = ref<string[]>([])
+async function layer<T>(label:string,load:()=>Promise<T[]>):Promise<T[]>{
+  try {return await load()} catch {
+    unavailable.value=[...new Set([...unavailable.value,label])]
+    return []
+  }
+}
+const loadPins = async (): Promise<void> => void (pins.value = await layer('Pins',()=>window.lbc.listPins()))
+const loadRoutes = async (): Promise<void> => void (routes.value = await layer('Routes',()=>window.lbc.listRoutes()))
 
 async function search(): Promise<void> {
   const text = query.value.trim()
@@ -144,18 +167,38 @@ async function savePin(): Promise<void> {
 
 async function deletePin(): Promise<void> {
   if (!pinForm.id) return
-  await window.lbc.removePin(pinForm.id)
+  if (!window.confirm('Delete this pin? It can also disappear from paired Macs.')) return
+  const result=await window.lbc.removePin(pinForm.id)
+  if (!result.ok) return void (problem.value=result.reason)
   pinForm.open = false
   picked.value = null
   await loadPins()
 }
 
 function patchDraft(patch: Partial<RouteDraft>): void {
-  if (draft.value) draft.value = { ...draft.value, ...patch }
+  if (!draft.value||routePending.value) return
+  const next = { ...draft.value, ...patch }
+  draft.value = next
+  const original = routes.value.find(route=>route.id===next.id)
+  const waypoints = next.waypoints.map(({lat,lon})=>({lat,lon}))
+  const same = next.name === (original?.name??'') && next.note === (original?.note??'') &&
+    JSON.stringify(waypoints) === JSON.stringify(original?.waypoints??[])
+  routeDraft.stage(same?null:{id:null,name:next.name,note:next.note,waypoints})
+}
+
+function resumeRoute(){
+  const copy=routeDraft.recovered.value
+  if (!copy||routePending.value) return
+  draft.value={...copy,id:null}
+  fit.value=copy.waypoints.length?copy.waypoints.map(toPair):null
+  routeDraft.recovered.value=undefined
+  routeDraft.notice.value='Recovered on this Mac. Save to create a new route.'
+  picked.value=null
+  pinForm.open=false
 }
 
 function startRoute(): void {
-  if ((draft.value?.waypoints.length ?? 0) > 0 && !confirm('Discard the route you are drawing?')) return
+  if (routePending.value||!routeDraft.discard()) return
   picked.value = null
   pinForm.open = false
   fit.value = null
@@ -163,6 +206,7 @@ function startRoute(): void {
 }
 
 function showRoute(route: Route): void {
+  if (routePending.value||!routeDraft.discard())return
   picked.value = null
   pinForm.open = false
   draft.value = { id: route.id, name: route.name, note: route.note, waypoints: route.waypoints }
@@ -170,12 +214,21 @@ function showRoute(route: Route): void {
 }
 
 function cancelRoute(): void {
+  if (routePending.value||!routeDraft.discard())return
+  resetRoute()
+}
+
+function resetRoute(): void {
+  routeDraft.clear()
   draft.value = null
   fit.value = null
 }
 
 /** Prints what is in view, with the route being shown (if it has two waypoints) listed on the page. */
 const printing = ref(false)
+function fitRoute(){
+  if(draft.value)fit.value=draft.value.waypoints.map(toPair)
+}
 
 async function printView(): Promise<void> {
   const view = mapView.value
@@ -183,7 +236,7 @@ async function printView(): Promise<void> {
   const shown = draft.value && draft.value.waypoints.length >= 2 ? { name: draft.value.name.trim() || 'Route', waypoints: draft.value.waypoints } : null
   printing.value = true
   try {
-    const message = await printViewMap(view, config.value, features.value, shown)
+    const message = await printViewMap(view, config.value, {markers:[],areas:[],lines:routeLines.value}, shown)
     if (message) problem.value = message
   } finally {
     printing.value = false
@@ -211,23 +264,38 @@ function onWaypointMoved(index: number, lat: number, lon: number): void {
 
 async function saveRoute(): Promise<void> {
   const current = draft.value
-  if (!current) return
+  if (!current||routePending.value) return
   if (current.name.trim() === '') return void (problem.value = 'Give the route a name.')
   if (current.waypoints.length < 2) return void (problem.value = 'A route needs at least two waypoints.')
   // Plain copies: IPC cannot clone Vue's reactive proxies.
   const input = { name: current.name, note: current.note, waypoints: current.waypoints.map(({ lat, lon }) => ({ lat, lon })) }
-  const result = current.id ? await window.lbc.updateRoute(current.id, input) : await window.lbc.addRoute(input)
-  if (!result.ok) return void (problem.value = result.reason)
-  problem.value = null
-  cancelRoute()
-  await loadRoutes()
+  routeBusy.value=true
+  try {
+    const result = current.id ? await window.lbc.updateRoute(current.id,input) : await window.lbc.addRoute(input)
+    if (!result.ok) return void (problem.value=result.reason)
+    problem.value=null
+    resetRoute()
+    await loadRoutes()
+  } catch {
+    problem.value='Could not save this route. Check the data folder and try again.'
+  } finally { routeBusy.value=false }
 }
 
 async function deleteRoute(route: Route): Promise<void> {
-  if (!window.confirm(`Delete the route “${route.name}”? This cannot be undone.`)) return
-  await window.lbc.removeRoute(route.id)
-  if (draft.value?.id === route.id) cancelRoute()
-  await loadRoutes()
+  if(routePending.value)return
+  const editing=draft.value?.id===route.id
+  const warning=editing?' This also discards your edits.':''
+  if(!window.confirm('Delete “'+route.name+'” here and on paired Macs?'+warning))return
+  routeBusy.value=true
+  try {
+    const result=await window.lbc.removeRoute(route.id)
+    if(result && !result.ok)return void (problem.value=result.reason)
+    if(editing)resetRoute()
+    problem.value=null
+    await loadRoutes()
+  } catch {
+    problem.value='Could not delete this route. Check the data folder and try again.'
+  } finally { routeBusy.value=false }
 }
 
 function showPin(pin: Pin): void {
@@ -253,7 +321,9 @@ async function setHome(): Promise<void> {
 }
 
 async function clearHome(): Promise<void> {
-  await window.lbc.setHome(null)
+  if(!window.confirm('Clear this Mac’s saved home location?'))return
+  const result=await window.lbc.setHome(null)
+  if(!result.ok)return void (problem.value=result.reason)
   await loadConfig()
 }
 
@@ -266,8 +336,9 @@ function download(region: MapRegionStatus): void {
 }
 
 async function remove(region: MapRegionStatus): Promise<void> {
+  if(!window.confirm('Remove the '+region.name+' offline map? You need internet to download it again.'))return
   const result = await window.lbc.removeMap(region.id)
-  if (!result.ok) problem.value = result.reason
+  if (!result.ok) return void (problem.value = result.reason)
   await loadConfig()
 }
 
@@ -281,7 +352,7 @@ onMounted(async () => {
       void loadConfig()
     }
   })
-  await Promise.all([loadConfig(), loadPins(), loadRoutes(), window.lbc.listPlans().then((list) => (plans.value = list)), window.lbc.listInventory().then((list) => (inventory.value = list))])
+  await Promise.all([loadConfig(), loadPins(), loadRoutes(), layer('Plans',()=>window.lbc.listPlans()).then((list) => (plans.value = list)), layer('Supplies',()=>window.lbc.listInventory()).then((list) => (inventory.value = list))])
   if (mapRequest.value?.focus) focus.value = mapRequest.value.focus
 })
 onUnmounted(() => stopListening?.())
@@ -292,6 +363,7 @@ watch(mapRequest, (request) => {
 
 <template>
   <section class="map-screen">
+    <p class="notice warn banner" role="alert" v-if="unavailable.length">Unavailable layers · {{ unavailable.join(', ') }}. Check your data folder.</p>
     <p v-if="problem" class="notice bad banner" role="alert" data-map-problem>{{ problem }}</p>
     <div v-if="config && !hasAnyMap" class="empty" data-map-empty>
       <h1>Map</h1>
@@ -316,7 +388,8 @@ watch(mapRequest, (request) => {
     <div class="tools">
       <button type="button" class="btn" :class="{ on: panel === 'pins' }" data-panel="pins" @click="panel = panel === 'pins' ? null : 'pins'">Pins ({{ pins.length }})</button>
       <button type="button" class="btn" :class="{ on: panel === 'layers' }" data-panel="layers" @click="panel = panel === 'layers' ? null : 'layers'">Layers</button>
-      <button type="button" class="btn" :class="{ on: panel === 'routes' }" data-panel="routes" @click="panel = panel === 'routes' ? null : 'routes'">Routes ({{ routes.length }})</button>
+      <button v-if="draft && draft.waypoints.length>1" type="button" class="btn" @click="fitRoute">Fit route</button>
+      <button type="button" class="btn" :class="{ on: panel === 'routes' }" data-panel="routes" @click="panel = panel === 'routes' ? null : 'routes'">Routes ({{ routes.length }})<span v-if="routeDraft.recovered.value"> · Draft</span></button>
       <button type="button" class="btn" :class="{ on: panel === 'maps' }" data-panel="maps" @click="panel = panel === 'maps' ? null : 'maps'">Maps</button>
       <button type="button" class="btn" data-print-map :disabled="!config || printing" @click="printView">Print map</button>
     </div>
@@ -340,7 +413,7 @@ watch(mapRequest, (request) => {
       <p class="muted layers-note">Plant hardiness zones are not available in this build.</p>
       <h2 class="card-title">Your things</h2>
       <label class="item-row check"><input v-model="ownLayers.plans" type="checkbox" data-own-layer="plans" /><span class="row-title">Plans</span><span class="muted">{{ plans.filter((plan) => plan.lat !== null).length }} with a location</span></label>
-      <label class="item-row check"><input v-model="ownLayers.supplies" type="checkbox" data-own-layer="supplies" /><span class="row-title">Supplies at pins</span><span class="muted">items whose “where it is kept” is a pin’s name</span></label>
+      <label class="item-row check"><input v-model="ownLayers.supplies" type="checkbox" data-own-layer="supplies" /><span class="row-title">Supplies at pins</span><span class="muted">usable lots linked to each pin or its unique name</span></label>
       <h2 class="card-title">Home</h2>
       <div v-if="config?.home" class="item-row" data-home>
         <span class="row-title">{{ config.home.name }}</span>
@@ -355,6 +428,7 @@ watch(mapRequest, (request) => {
     <RoutesPanel
       v-if="panel === 'routes'"
       :routes="routes"
+      :inert="routePending"
       :draft="draft"
       @new="startRoute"
       @show="showRoute"
@@ -365,11 +439,19 @@ watch(mapRequest, (request) => {
       @remove="removeNumbered"
       @name="patchDraft({ name: $event })"
       @note="patchDraft({ note: $event })"
-    />
+    >
+      <p v-if="routeDraft.issue.value" class="notice warn" role="alert">{{routeDraft.issue.value}}</p>
+      <p v-if="routeDraft.recovered.value" class="notice" data-local-route>
+        Unfinished route on this Mac. Resume as a new copy.
+        <button type="button" class="btn small" data-resume-route @click="resumeRoute">Resume draft</button>
+        <button type="button" class="btn small quiet danger" @click="routeDraft.discard">Discard</button>
+      </p>
+      <p v-else-if="routeDraft.notice.value" class="muted">{{routeDraft.notice.value}}</p>
+    </RoutesPanel>
 
     <aside v-if="panel === 'maps'" class="side floating" data-maps-panel>
       <h2 class="card-title">Maps</h2>
-      <p class="muted">A low-detail map of Canada is always kept. Add provinces or states for street-level detail.</p>
+      <p class="muted">Overview maps have limited detail. Download the regions you need before going offline.</p>
       <section v-for="group in regionGroups" :key="group.country" :data-country="group.country">
         <p class="row-title" data-country-heading>{{ group.title }}</p>
         <div v-for="region in group.regions" :key="region.id" class="item-row region" :data-region="region.id" :data-installed="region.installed">

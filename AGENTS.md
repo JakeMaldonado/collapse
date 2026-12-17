@@ -13,6 +13,8 @@ Collapse is an Electron, Vue and TypeScript desktop app for Apple Silicon Macs. 
 
 | Area | Start with |
 |---|---|
+| Today and manual plans | `src/renderer/src/screens/TodayScreen.vue`, `src/main/fieldRecords.ts`, `src/main/plans.ts` |
+| Reserve and recovery | `src/main/fieldPower.ts`, `src/main/fieldBackup.ts`, `src/renderer/src/components/ReadinessDrill.vue` |
 | First-run guide | `src/main/onboarding.ts`, `src/main/onboardingDownloads.ts`, `src/renderer/src/components/onboarding/`, `tests/welcome.test.ts` |
 | Provisioning and pack checks | `scripts/setup`, `src/setup/cli.ts`, `content/manifest.yaml` |
 | Folder selection and storage | `src/shared/paths.ts`, `src/shared/state.ts`, `src/main/` |

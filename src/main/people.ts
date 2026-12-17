@@ -1,3 +1,4 @@
+import { checkpoint } from './vault/durable'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
@@ -50,9 +51,7 @@ export function createPeopleStore(file: string, now: () => Date = () => new Date
         }
         if (people.length > MAX_PEOPLE) throw new Error(`No more than ${MAX_PEOPLE} people can be recorded.`)
         await fs.mkdir(path.dirname(file), { recursive: true })
-        const temp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`
-        await fs.writeFile(temp, `${JSON.stringify({ version: 1, people }, null, 2)}\n`)
-        await fs.rename(temp, file)
+        await checkpoint(file,JSON.stringify({ version: 1, people }, null, 2)+"\n")
         return people
       })
       queue = result.catch(() => {})

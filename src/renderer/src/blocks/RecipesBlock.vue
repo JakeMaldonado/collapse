@@ -2,15 +2,16 @@
 import type { RecipesBlock } from '../../../shared/blocks/types'
 import type { RecipeStatus } from '../../../shared/salvageTypes'
 
-const STATUS_LABEL: Record<RecipeStatus['status'], string> = { possible: 'You can make this', 'possible-with-substitute': 'Possible with a substitute', 'missing-inputs': 'Missing inputs' }
-const INPUT_LABEL = { have: 'Have', substitute: 'Substitute', missing: 'Missing' } as const
+const STATUS_LABEL: Record<RecipeStatus['status'], string> = { possible: 'Parts may match', 'possible-with-substitute': 'Check substitute', 'missing-inputs': 'Missing inputs' }
+const INPUT_LABEL = { have: 'Candidate', substitute: 'Substitute', missing: 'Missing' } as const
 
 defineProps<{ block: RecipesBlock }>()
 </script>
 
 <template>
   <section class="recipes card flush" data-block="recipes">
-    <header class="head"><span class="title">What you can make</span><span class="count">{{ block.recipes.filter((recipe) => recipe.status !== 'missing-inputs').length }} of {{ block.recipes.length }} possible</span></header>
+    <header class="head"><span class="title">Potential parts</span><span class="count">{{ block.recipes.filter((recipe) => recipe.status !== 'missing-inputs').length }} of {{ block.recipes.length }} possible</span></header>
+    <p class="notice warn">Name matches only. Check tools, quantities, compatibility and whether each part is safe to remove. The same part may appear more than once.</p>
     <article v-for="recipe in block.recipes" :key="recipe.id" class="recipe" :data-recipe="recipe.id" :data-status="recipe.status">
       <div class="recipe-head">
         <span class="name">{{ recipe.name }}</span>

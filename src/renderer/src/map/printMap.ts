@@ -88,6 +88,7 @@ function addPrintLayers(map: MapLibreMap, options: RenderOptions): void {
 /** Resolves once the map has drawn its tiles and layers; null when it does not finish in time. */
 function drawnWithin(map: MapLibreMap, options: RenderOptions): Promise<boolean> {
   const drawn = new Promise<boolean>((resolve) => {
+    map.once('error', () => resolve(false))
     map.once('load', () => {
       addPrintLayers(map, options)
       map.once('idle', () => resolve(true))

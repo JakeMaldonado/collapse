@@ -1,33 +1,31 @@
 import { z } from 'zod'
 import type { SuppliesInput } from '../../shared/blocks/schema'
-import type { Proposal, ProposalChange, SuppliesBlock, SupplyLine } from '../../shared/blocks/types'
-import { CATEGORY_LABELS, coverage, expiryStatus, ITEM_CATEGORIES, type InventoryItem } from '../../shared/inventory'
+import type { Proposal, ProposalChange, SuppliesBlock } from '../../shared/blocks/types'
+import { CATEGORY_LABELS, expiryStatus, ITEM_CATEGORIES, type InventoryItem } from '../../shared/inventory'
 import { itemInput } from '../../shared/inventorySchema'
 import type { ItemChange } from '../inventory'
 import type { ProposalBook } from '../proposals'
 import type { Chat } from './ollamaClient'
 
-const PRIORITY_ORDER = { critical: 0, important: 1, useful: 2 } as const
-const STATUS_ORDER = { missing: 0, partial: 1, substitute: 2, have: 3 } as const
+import { allocateSupplies, unavailableReason } from '../../shared/inventoryAllocation'
 
-/** Turns the model's list of what is needed into a supplies block, checked against the inventory by the app. */
+/** Keep ordered requirements together so a lot cannot be promised twice. */
 export function buildSupplies(input: SuppliesInput, inventory: readonly InventoryItem[], today: Date): SuppliesBlock {
-  const lines = input.items.map((item): SupplyLine => {
-    const need = { name: item.name, quantity: item.quantity ?? null, unit: item.unit ?? '', substitutes: item.substitutes ?? [] }
-    return { ...need, priority: item.priority ?? 'important', why: item.why ?? '', ...coverage(need, inventory, today) }
-  })
-  // What is still to get comes first, most important first; what is already covered goes last.
-  const ranked = [...lines].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
-  return { type: 'supplies', title: input.title ?? '', lines: ranked }
+  const needs = input.items.map(item => ({
+    name: item.name, quantity: item.quantity ?? null, unit: item.unit ?? '',
+    substitutes: item.substitutes ?? [], priority: item.priority ?? 'important', why: item.why ?? '',
+  }))
+  return { type: 'supplies', title: input.title ?? '', lines: allocateSupplies(needs, inventory, today) }
 }
 
-const describeItem = (item: { quantity?: number | undefined; unit?: string | undefined; category?: string | undefined; location?: string | undefined; expiry?: string | undefined; condition?: string | undefined }): string =>
+const describeItem = (item: { quantity?: number | undefined; unit?: string | undefined; category?: string | undefined; notes?: string | undefined; location?: string | undefined; expiry?: string | undefined; condition?: string | undefined }): string =>
   [
     item.quantity !== undefined ? `${item.quantity}${item.unit ? ` ${item.unit}` : ''}` : null,
     item.category ? CATEGORY_LABELS[item.category as keyof typeof CATEGORY_LABELS] : null,
     item.condition && item.condition !== 'unknown' ? item.condition : null,
     item.location ? `kept: ${item.location}` : null,
     item.expiry ? `expires ${item.expiry}` : null,
+    item.notes || null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -39,7 +37,15 @@ export function describeChanges(changes: readonly ItemChange[], inventory: reado
     const existing = inventory.find((item) => item.id === change.id)
     if (!existing) throw new Error(`There is no inventory item with id "${change.id}". Use an id from list_inventory.`)
     if (change.op === 'remove') return { label: `Remove ${existing.name}`, detail: describeItem(existing), payload: change }
-    return { label: `Change ${existing.name}`, detail: describeItem(change.item) || 'no change', payload: change }
+    const fields = Object.entries(change.item).filter(([key, value]) => existing[key as keyof InventoryItem] !== value)
+    const detail = fields.map(([key, value]) => {
+      const old = existing[key as keyof InventoryItem]
+      if (key === 'quantity' && fields.length === 1) return String(value)
+      return `${key} · ${old === '' ? 'empty' : old} → ${value === '' ? 'cleared' : value}`
+    }).join(' · ')
+    const previous = fields.length === 1 && fields[0]?.[0] === 'quantity'
+      ? `Quantity · ${existing.quantity} ${existing.unit}`.trim() : undefined
+    return { label: `Change ${existing.name}`, previous, detail: detail || 'no change', payload: change }
   })
 }
 
@@ -51,7 +57,9 @@ export function proposeItemChanges(book: ProposalBook, summary: string, changes:
 export function inventoryForModel(items: readonly InventoryItem[], today: Date) {
   return items.map((item) => {
     const expiry = expiryStatus(item.expiry, today)
+    const review = unavailableReason(item, today)
     return {
+      ...(review ? { excludeUntilChecked: review } : {}),
       id: item.id,
       name: item.name,
       category: item.category,

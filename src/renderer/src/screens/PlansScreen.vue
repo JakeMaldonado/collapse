@@ -2,7 +2,7 @@
 import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { MapBlock as MapBlockData, SuppliesBlock as SuppliesBlockData } from '../../../shared/blocks/types'
-import { allTasks, formatMinutes, type PlanImport, type PlanSummary, type PlanTask, type PlanView } from '../../../shared/plan'
+import { allTasks, formatMinutes, type Plan, type PlanImport, type PlanSummary, type PlanTask, type PlanView } from '../../../shared/plan'
 import type { Citation, SourceRef, SyncSettings } from '../../../shared/types'
 import MapBlock from '../blocks/MapBlock.vue'
 import SourcesBlock from '../blocks/SourcesBlock.vue'
@@ -10,10 +10,14 @@ import SuppliesBlock from '../blocks/SuppliesBlock.vue'
 import ArticleReader from '../components/ArticleReader.vue'
 import SharedPlansPanel from '../components/SharedPlansPanel.vue'
 import { timeAgo } from '../format'
-import { goTo } from '../nav'
+import { goTo, startPlan } from '../nav'
+import ManualPlan from '../components/manual/ManualPlan.vue'
 import { planToOpen } from '../planNav'
 import { planPrintArgs } from '../map/printPlanMap'
 
+const builder = ref<{ plan: Plan | null } | null>(null)
+const confirmDelete = ref<string | null>(null)
+const listIssue = ref(false)
 const plans = ref<PlanSummary[]>([])
 const view = ref<PlanView | null>(null)
 const problem = ref<string | null>(null)
@@ -49,7 +53,20 @@ const mapBlock = computed<MapBlockData | null>(() => {
 })
 
 async function loadList(): Promise<void> {
-  plans.value = await window.lbc.listPlans()
+  try {
+    plans.value = await window.lbc.listPlans()
+    listIssue.value = false
+  } catch {
+    listIssue.value = true
+  }
+}
+
+async function saved(next: Plan): Promise<void> {
+  builder.value = null
+  await loadList()
+  await open(next.id)
+  if (view.value) notice.value = 'Plan saved on this Mac.'
+
 }
 
 async function loadSharing(): Promise<void> {
@@ -85,6 +102,7 @@ async function setShared(shared: boolean): Promise<void> {
 const tickedBy = (task: PlanTask): string => (task.doneAt ? `ticked by ${task.doneBy}, ${timeAgo(task.doneAt)}` : `ticked by ${task.doneBy}`)
 
 async function open(id: string): Promise<void> {
+  confirmDelete.value = null
   const result = await window.lbc.viewPlan(id)
   notice.value = null
   reading.value = null
@@ -123,10 +141,19 @@ async function print(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!plan.value) return
-  await window.lbc.removePlan(plan.value.id)
-  view.value = null
-  await loadList()
+  const id = confirmDelete.value
+  if (!id || plan.value?.id !== id) return
+  confirmDelete.value = null
+  try {
+    const result = await window.lbc.removePlan(id)
+    if (plan.value?.id !== id) return
+    if (!result.ok) return void (problem.value = result.reason)
+    view.value = null
+    problem.value = null
+    await loadList()
+  } catch {
+    problem.value = 'Could not confirm deletion. Check your plans before retrying.'
+  }
 }
 
 async function exportOpen(): Promise<void> {
@@ -168,6 +195,10 @@ function openSource(source: SourceRef | undefined): void {
 const sourceOf = (ref: number): SourceRef | undefined => plan.value?.sources.find((source) => source.ref === ref)
 
 onMounted(async () => {
+  if (startPlan.value) {
+    startPlan.value = false
+    builder.value = { plan: null }
+  }
   listenForChanges()
   await loadSharing()
   await loadList()
@@ -189,22 +220,26 @@ watch(planToOpen, async (id) => {
     <header class="page-header">
       <div>
         <h1>Plans</h1>
-        <p class="lead">Track tasks, assignments and supplies for each trip.</p>
+        <p class="lead">Build a checklist, assign tasks and check supplies offline.</p>
       </div>
       <div class="row">
+        <button type="button" class="btn primary" data-new-plan @click="builder = { plan: null }"><AppIcon name="plus" :size="16"/>New plan</button>
         <button type="button" class="btn small" data-import-plan @click="importFile">Import plan</button>
       </div>
     </header>
+    <ManualPlan v-if="builder" :plan="builder.plan" @close="builder = null" @saved="saved" />
+    <p v-if="listIssue" class="notice warn" role="alert">The plan list is unavailable. Check your data folder. <button class="btn small" @click="loadList">Retry</button></p>
     <p v-if="importNote" class="notice ok" data-import-result>{{ importNote }}</p>
     <SharedPlansPanel :settings="sharing" @changed="loadSharing" />
 
     <div class="body" :class="{ blank: !plans.length }">
       <aside class="list">
-        <p v-if="plans.length === 0" class="empty" data-no-plans>
+        <p v-if="plans.length === 0 && !listIssue" class="empty" data-no-plans>
           <AppIcon name="plans" :size="32"/>
           <strong>No plans yet</strong>
-          <span>Describe your group, destination and time frame in Ask. Review the suggested plan and save it here.</span>
-          <button type="button" class="btn primary" @click="goTo('ask')">Go to Ask <AppIcon name="send" :size="16"/></button>
+          <span>Start from a blank checklist or a template for staying home, leaving or meeting up. No downloads needed.</span>
+          <button type="button" class="btn primary" data-start-checklist @click="builder = { plan: null }">Create a checklist <AppIcon name="send" :size="16"/></button>
+          <button type="button" class="btn quiet" @click="goTo('ask')">Use Ask for a suggestion</button>
         </p>
         <button v-for="entry in plans" :key="entry.id" type="button" class="entry" :class="{ on: entry.id === plan?.id }" :data-plan="entry.id" @click="open(entry.id)">
           <span class="entry-title">{{ entry.title }}</span>
@@ -221,13 +256,21 @@ watch(planToOpen, async (id) => {
               <p class="muted" data-plan-facts>{{ facts.join(' · ') }}</p>
             </div>
             <div class="row">
+              <button type="button" class="btn small primary" data-edit-plan @click="builder = { plan }">Edit plan</button>
               <label class="share-toggle"><input type="checkbox" data-share-plan :checked="plan.shared === true" @change="setShared(($event.target as HTMLInputElement).checked)" /> Shared</label>
               <button type="button" class="btn small" data-export-plan @click="exportOpen">Export</button>
               <button type="button" class="btn small" data-print-field-card :disabled="printing" @click="printCard">Print field card</button>
               <button type="button" class="btn small" data-print-plan :disabled="printing" @click="print">Save as PDF</button>
-              <button type="button" class="btn small danger" data-delete-plan @click="remove">Delete</button>
+              <button type="button" class="btn small danger" data-delete-plan @click="confirmDelete = plan.id">Delete</button>
             </div>
           </header>
+          <div v-if="confirmDelete === plan.id" class="notice warn" role="alert">
+            <p>Delete “{{ plan.title }}”? This can also remove the plan on paired devices.</p>
+            <div class="row"><button class="btn small" @click="confirmDelete = null">Keep plan</button>
+              <button class="btn small danger" data-confirm-delete @click="remove">Delete plan</button></div>
+          </div>
+          <p class="privacy muted">Full copies can include names, contacts, locations and private notes. Review before sharing, printing or exporting.</p>
+          <p v-if="view?.supplyIssue" class="notice warn" role="alert" data-supply-issue>{{ view.supplyIssue }}</p>
           <p v-if="plan.syncIssue" class="notice warn" role="alert" data-sync-issue>{{ plan.syncIssue }}</p>
           <p v-if="plan.syncPending" class="notice warn" role="status" data-sync-pending>
             {{ plan.shared ? 'Saved on this device. Waiting to update the shared folder.' : 'Stopped sharing here. Other devices may still have access until the folder reconnects.' }}
@@ -273,7 +316,7 @@ watch(planToOpen, async (id) => {
             </label>
           </section>
 
-          <SuppliesBlock v-if="suppliesBlock" class="spaced" :block="suppliesBlock" />
+          <SuppliesBlock v-if="suppliesBlock && !view?.supplyIssue" class="spaced" :block="suppliesBlock" />
           <section v-if="plan.risks.length" class="card spaced">
             <h2 class="card-title">Risks</h2>
             <ul>
@@ -290,6 +333,9 @@ watch(planToOpen, async (id) => {
 </template>
 
 <style scoped>
+.privacy {line-height:1.45;margin:5px 0 9px}
+.page-header,.page-header .row {flex-wrap:wrap}
+.plan-head > div {min-width:0;overflow-wrap:anywhere}
 .plans { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; }
 .plans.reading .body { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); }

@@ -1,12 +1,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { SupplyLine } from '../shared/blocks/types'
-import { coverage, type InventoryItem } from '../shared/inventory'
+import { allocateSupplies, planNeeds } from '../shared/inventoryAllocation'
+import type { InventoryItem } from '../shared/inventory'
 import { summarise, type Plan, type PlanImport, type PlanSummary, type PlanView } from '../shared/plan'
 import { recordedNames } from '../shared/people'
-import { PLAN_ID, type PlanInput } from '../shared/planSchema'
+import { storedPlan, PLAN_ID, type PlanInput } from '../shared/planSchema'
 import type { SourceRef } from '../shared/types'
-import { writeFileAtomic } from './atomicWrite'
+import { checkpoint as writeFileAtomic } from './vault/durable'
 
 const MISSING_PLAN = 'That plan does not exist.'
 
@@ -51,14 +52,9 @@ export function planFromInput(input: PlanInput, id: string, now: Date, lookUp: (
   }
 }
 
-const STATUS_ORDER = { missing: 0, partial: 1, substitute: 2, have: 3 } as const
-const PRIORITY_ORDER = { critical: 0, important: 1, useful: 2 } as const
-
 /** The plan's supplies checked, by the app, against the inventory as it stands now. */
 export function planSupplies(plan: Plan, inventory: readonly InventoryItem[], today: Date): SupplyLine[] {
-  return plan.supplies
-    .map((need): SupplyLine => ({ ...need, ...coverage(need, inventory, today) }))
-    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
+  return allocateSupplies(planNeeds(plan), inventory, today)
 }
 
 export interface PlanStore {
@@ -88,7 +84,9 @@ export function createPlanStore(dir: string, now: () => Date = () => new Date())
     try {
       const plan = JSON.parse(await fs.readFile(fileFor(id), 'utf8')) as Plan
       // Plans saved before tasks could name people have no such list.
-      return { ...plan, phases: plan.phases.map((phase) => ({ ...phase, tasks: phase.tasks.map((task) => ({ ...task, who: task.who ?? [] })) })) }
+      const compatible = { ...plan, phases: plan.phases.map((phase) => ({ ...phase, tasks: phase.tasks.map((task) => ({ ...task, who: task.who ?? [] })) })) }
+      if(compatible.id!==id||!storedPlan.safeParse(compatible).success)throw new Error('This plan file is invalid.')
+      return compatible
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new Error(MISSING_PLAN)
       throw error

@@ -7,6 +7,8 @@ import ArticleReader from '../components/ArticleReader.vue'
 import AppIcon from '../components/AppIcon.vue'
 import ConversationList from '../components/ConversationList.vue'
 
+import AnswerEvidence from '../components/AnswerEvidence.vue'
+import { goTo } from '../nav'
 import NorthLake from '../components/NorthLake.vue'
 import QuestionBar from '../components/QuestionBar.vue'
 
@@ -59,6 +61,13 @@ function openSource(source: SourceRef): void {
 /** Source numbers a turn may link to: all of them once the answer is done. */
 const refsOf = (turn: AssistantTurn): number[] => turn.answer?.sources.map((source) => source.ref) ?? []
 
+function checkedBlocks(turn: AssistantTurn) {
+  return visibleBlocks(turn).map(block => {
+    if (block.type !== 'supplies' || (block.lines.length && block.lines.every(line => line.check))) return block
+    return { type: 'warning' as const, title: 'Archived supplies', text: 'This list has no verified quantities. Recheck the current inventory in Supplies.' }
+  })
+}
+
 function openRef(turn: AssistantTurn, ref: number): void {
   const source = turn.answer?.sources.find((candidate) => candidate.ref === ref)
   if (source) openSource(source)
@@ -92,6 +101,7 @@ onMounted(refreshListing)
       <header class="head">
         <div class="title"><AppIcon name="ask" :size="20"/> Ask</div>
         <div class="tools">
+          <button type="button" class="btn quiet" @click="goTo('library')">Search without AI</button>
           <details ref="historyMenu" class="history-box">
             <summary class="btn quiet"><AppIcon name="clock" :size="16" /> History {{ listing.skipped ? '!' : '' }}</summary>
     <ConversationList
@@ -116,20 +126,15 @@ onMounted(refreshListing)
           <div v-if="turn.role === 'user'" class="user" data-turn="user">{{ turn.text }}</div>
           <article v-else class="assistant" data-turn="assistant" :data-status="turn.status">
             <div v-if="turn.answer" class="provider" data-answered-by>{{ turn.answer.provider === 'claude' ? 'Claude · Online' : turn.answer.provider === 'fallback' ? 'Qwen · Local fallback' : 'Qwen · Local' }}</div>
+            <AnswerEvidence :turn="turn" />
             <ul v-if="turn.activity.length"  class="activity">
               <li v-for="(line, lineIndex) in turn.activity" :key="lineIndex" data-activity>{{ line }}</li>
             </ul>
             <p v-if="turn.status === 'working' && visibleBlocks(turn).length === 0" class="working">{{ turn.activity.length ? 'Reading…' : 'Thinking…' }}</p>
-            <BlockList v-else :blocks="visibleBlocks(turn)" :refs="refsOf(turn)" data-answer @cite="openRef(turn, $event)" />
+            <BlockList v-else :blocks="checkedBlocks(turn)" :refs="refsOf(turn)" data-answer @cite="openRef(turn, $event)" />
 
             <p v-if="turn.error" class="notice bad" role="alert" data-ask-error>{{ turn.error }}</p>
             <p v-if="turn.status === 'stopped'" class="notice">Stopped.</p>
-            <template v-if="turn.answer">
-              <p v-if="!turn.answer.grounded" class="notice warn" data-from-memory>From the model’s memory, not from the library.</p>
-              <p v-if="turn.answer.medicalUnsourced" class="notice warn" data-medical-unsourced>
-                No medical source in the library backs this answer. Check it before acting on it.
-              </p>
-            </template>
           </article>
         </template>
       </div>

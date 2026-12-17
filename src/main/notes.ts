@@ -1,3 +1,4 @@
+import { checkpoint } from './vault/durable'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
@@ -8,7 +9,7 @@ export const noteInput = z.object({ // A title is one line: it becomes the first
 export const ID = /^[a-z0-9][a-z0-9-]{0,79}$/
 
 export interface NoteStore {
-  list(): Promise<Note[]>
+  list(incomplete?:()=>void): Promise<Note[]>
   /** Creates a note, or replaces the note with the given id. */
   save(input: unknown, id?: unknown): Promise<Note>
   remove(id: unknown): Promise<void>
@@ -58,8 +59,9 @@ export function createNoteStore(dir: string, onChange: (change: { saved?: Note; 
   }
 
   return {
-    async list() {
+    async list(incomplete) {
       const notes = await Promise.all((await ids()).map((id) => read(id).catch(() => null)))
+      if(notes.includes(null))incomplete?.()
       return notes.filter((note): note is Note => note !== null).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     },
     save: (input, id) =>
@@ -77,9 +79,7 @@ export function createNoteStore(dir: string, onChange: (change: { saved?: Note; 
           target = checkedId(id)
           if (!(await ids()).includes(target)) throw new Error('That note no longer exists.')
         }
-        const temp = `${fileOf(target)}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`
-        await fs.writeFile(temp, noteAsMarkdown(parsed))
-        await fs.rename(temp, fileOf(target))
+        await checkpoint(fileOf(target),noteAsMarkdown(parsed))
         const saved = await read(target)
         await onChange({ saved })
         return saved

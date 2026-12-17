@@ -30,6 +30,11 @@ export interface PeopleSummary {
   readonly needs: readonly { need: string; who: readonly string[] }[]
 }
 
+export const needsCapacityCheck=(person:Pick<Person,'age'|'capacity'>)=>
+  person.capacity==='full'&&person.age!==null&&person.age<18
+export const capacityLabel=(person:Pick<Person,'age'|'capacity'>)=>
+  needsCapacityCheck(person)?'Check with caregiver':CAPACITY_LABELS[person.capacity]
+
 const CHILD_AGE = 14
 const key = (text: string): string => text.trim().toLowerCase()
 
@@ -38,7 +43,9 @@ function index(people: readonly Person[], pick: (person: Person) => readonly str
   for (const person of people) {
     for (const entry of pick(person)) {
       const existing = found.get(key(entry)) ?? { label: entry.trim(), who: [] }
-      if (!existing.who.includes(person.name)) existing.who.push(person.name)
+      const duplicate=people.filter(p=>key(p.name)===key(person.name)).length>1
+      const label=duplicate?person.name+' ('+(people.indexOf(person)+1)+')':person.name
+      if (!existing.who.includes(label)) existing.who.push(label)
       found.set(key(entry), existing)
     }
   }
@@ -49,7 +56,7 @@ function index(people: readonly Person[], pick: (person: Person) => readonly str
 export function summarisePeople(people: readonly Person[]): PeopleSummary {
   return {
     total: people.length,
-    byCapacity: { full: people.filter((person) => person.capacity === 'full').length, light: people.filter((person) => person.capacity === 'light').length, care: people.filter((person) => person.capacity === 'care').length },
+    byCapacity: { full: people.filter((person) => person.capacity === 'full' && !needsCapacityCheck(person)).length, light: people.filter((person) => person.capacity === 'light').length, care: people.filter((person) => person.capacity === 'care').length },
     children: people.filter((person) => person.age !== null && person.age < CHILD_AGE).length,
     skills: index(people, (person) => person.skills).map(({ label, who }) => ({ skill: label, who })),
     needs: index(people, (person) => person.needs).map(({ label, who }) => ({ need: label, who })),
@@ -61,7 +68,7 @@ export function peopleForModel(people: readonly Person[]): string {
   return people
     .map((person) =>
       [
-        `- ${person.name}${person.age !== null ? `, ${person.age}` : ''}${person.role ? ` (${person.role})` : ''}: ${CAPACITY_LABELS[person.capacity].toLowerCase()}`,
+        `- ${person.name}${person.age !== null ? `, ${person.age}` : ''}${person.role ? ` (${person.role})` : ''}: ${capacityLabel(person).toLowerCase()}`,
         person.skills.length > 0 ? `skills: ${person.skills.join(', ')}` : 'no skills recorded',
         ...(person.conditions.length > 0 ? [`conditions: ${person.conditions.join(', ')}`] : []),
         ...(person.needs.length > 0 ? [`needs: ${person.needs.join(', ')}`] : []),

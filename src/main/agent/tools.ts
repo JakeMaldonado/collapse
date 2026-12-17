@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { usableCondition } from './evidence'
 import type { Block } from '../../shared/blocks/types'
 import { ITEM_CATEGORIES, matches, type InventoryItem } from '../../shared/inventory'
 import { PIN_KINDS, type Book, type PlaceResult, type Route } from '../../shared/types'
@@ -9,7 +10,7 @@ import { diffPlans, keepProgress, summarise, type Plan } from '../../shared/plan
 import { breakdownFor, findObjectClass, whatCanBeMade, type ObjectClass, type Recipe } from '../../shared/salvage'
 import type { OwnedObject } from '../../shared/salvageTypes'
 import type { ProposalChange } from '../../shared/blocks/types'
-import { CAPACITY_LABELS, type Person } from '../../shared/people'
+import { CAPACITY_LABELS, capacityLabel, type Person } from '../../shared/people'
 import { peopleChange, type PeopleChange } from '../../shared/peopleSchema'
 import { planInput } from '../../shared/planSchema'
 import { itemChange } from '../inventory'
@@ -166,14 +167,13 @@ const searchLibrary: Tool = {
     const response = widened ? await library.search(args.query) : first
     const packHits = widened ? await searchPacks(documents, args.query, undefined) : firstPacks
     const bookResults = response.groups
-      .flatMap((group) =>
-        group.hits.slice(0, HITS_PER_SOURCE).map((hit) => {
-          const snippet = hit.snippet.map((part) => part.text).join('').trim()
-          const ref = sources.add({ book: group.book.id, bookTitle: group.book.title, topic: group.book.topic, path: hit.path, title: hit.title, passage: snippet })
-          return { ref, title: hit.title, source: group.book.id, source_title: group.book.title, topic: group.book.topic, path: hit.path, snippet }
-        }),
-      )
+      .flatMap(group => group.hits.slice(0, HITS_PER_SOURCE).map(hit => ({ hit, book: group.book })))
       .slice(0, MAX_RESULTS - packHits.length)
+      .map(({ hit, book }) => {
+        const snippet = hit.snippet.map(part => part.text).join('').trim()
+        const ref = sources.add({ book: book.id, bookTitle: book.title, topic: book.topic, path: hit.path, title: hit.title, passage: snippet }, 'snippet')
+        return { ref, title: hit.title, source: book.id, source_title: book.title, topic: book.topic, path: hit.path, snippet }
+      })
     const results = [...bookResults, ...packHits.map((hit) => packResult(hit, sources))]
     const activity = `Searched the library for “${args.query}”: ${results.length} result${results.length === 1 ? '' : 's'}`
     const unavailable = [...response.slowBooks, ...(response.failedBooks ?? [])]
@@ -238,7 +238,7 @@ const readArticle: Tool = {
       title,
       passage: fitted.text,
       ...(usable[0] ? { thumbnail: usable[0].url } : {}),
-    })
+    }, 'article')
     const listed = usable.map((image) => `[image ${images.add({ ...image, sourceRef: ref })}] ${image.caption || image.alt || 'no description'}`)
     const imageNote = listed.length > 0 ? `\n\nImages in this article that you may show, by id:\n${listed.join('\n')}` : ''
     const notice = !fitted.truncated
@@ -418,7 +418,9 @@ const getLocalConditions: Tool = {
     if (Number.isNaN(date.getTime())) throw new Error(`"${args.date}" is not a real date.`)
     const where = args.lat === undefined && home ? home.name : `${lat.toFixed(2)}, ${lon.toFixed(2)}`
     // Measured normals are looked-up data, so an answer built on them is not from the model's memory.
-    return { content: conditions(lat, lon, date, units), activity: `Checked conditions at ${where} for ${date.toISOString().slice(0, 10)}`, foundMaterial: true }
+    const content = conditions(lat, lon, date, units)
+    if (!usableCondition(content)) return { content, activity: 'No local conditions available', foundMaterial: false }
+    return { content, activity: `Checked conditions at ${where} for ${date.toISOString().slice(0, 10)}`, foundMaterial: true }
   },
 }
 
@@ -663,7 +665,7 @@ const listPeople: Tool = {
     if (!people) return { content: 'The list of people is not available.', activity: 'People are not available', foundMaterial: false }
     const activity = `Checked your people: ${people.length} recorded`
     if (people.length === 0) return { content: JSON.stringify({ people: [], note: 'Nobody is recorded. Ask who is in the group.' }), activity, foundMaterial: false }
-    const rows = people.map((person) => ({ id: person.id, name: person.name, age: person.age, role: person.role, work: CAPACITY_LABELS[person.capacity], skills: person.skills, conditions: person.conditions, needs: person.needs, notes: person.notes }))
+    const rows = people.map((person) => ({ id: person.id, name: person.name, age: person.age, role: person.role, work: capacityLabel(person), skills: person.skills, conditions: person.conditions, needs: person.needs, notes: person.notes }))
     // Who is in the group is recorded data, not the model's memory.
     return { content: JSON.stringify({ people: rows, note: 'Give no heavy or risky work to someone on light duties, and none to someone who needs care.' }), activity, foundMaterial: true }
   },

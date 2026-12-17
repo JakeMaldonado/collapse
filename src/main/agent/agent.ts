@@ -14,7 +14,8 @@ import type { DocumentLibrary } from '../docs/docLibrary'
 import { EMPTY_LIBRARY, type Library } from '../library'
 import { buildBlock, buildHowTo, createImageRegistry, isHowToQuestion, isMakeQuestion, isPeopleChangeRequest, isPlanRequest, isSalvageQuestion, isSalvageRequest, isSuppliesQuestion, repairBlock, type BlockContext } from './blocks'
 import { createBlockStream } from './blockStream'
-import { isMedicalQuestion, isMedicalTopic } from './medical'
+import { assessCitations, readContext, usableCondition } from './evidence'
+import type { PlanSummary } from '../../shared/plan'
 import { isToolsUnsupported, type Chat, type ChatMessage, type ChatResult, type ToolCall } from './ollamaClient'
 import { systemPrompt } from './prompt'
 import { jsonToolInstructions, mightBeJsonToolCall, parseJsonToolCall, toolCallMessage, toolResultMessage, type ToolProtocol } from './protocol'
@@ -64,6 +65,7 @@ export interface AgentOptions {
   readonly people?: (() => Promise<Person[]>) | null
   readonly inventory?: ToolContext['inventory']
   readonly proposals?: ToolContext['proposals']
+  readonly readPlanList?: () => Promise<PlanSummary[]>
   readonly plans?: (NonNullable<ToolContext['plans']> & { list(): Promise<{ id: string; title: string; tasks: number; done: number }[]> }) | null
   /** Routes saved on the map, which the assistant can look up by name. */
   readonly routes?: ToolContext['routes']
@@ -105,13 +107,15 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
   const sources = createSourceRegistry(restored?.sources, options.citationAllowed)
   const images = createImageRegistry()
   /** The inventory as read at the start of the current turn. */
-  let stock: readonly InventoryItem[] = []
+  let stock: readonly InventoryItem[] | null = []
+  let unavailable: readonly string[] = []
+  const warn = (label: string) => { unavailable = [...new Set([...unavailable, label])] }
   let group: readonly Person[] = []
   /** The units read at the start of the current question. */
   let unitsNow: Units = 'metric'
   /** Added to a request for a plan or a supplies list, so that it is made for the people there are. */
   const forGroup = (): string =>
-    group.length === 0 ? '' : ` There are ${group.length} people in the group (listed in your instructions): size every quantity for ${group.length} people and include what each of them depends on. In a plan, give each task a "who" list with the names of the people who do it, matched to their skills and condition.`
+    group.length === 0 ? '' : ` There are ${group.length} people in the group (listed in your instructions): size every quantity for ${group.length} people and include what each of them depends on. In a plan, give each task a "who" list with the names of the people who do it, only if the user explicitly specified assignments. Otherwise leave who empty. Do not calculate doses.`
   const blockContext: BlockContext = { sources, images, inventory: () => stock, today: now }
   // Tools are offered when there is anything to search: installed packs, added documents, or both.
   const hasTools = [library, documents, places, conditions, nearby, locations, salvage, people, inventory, plans, routes].some((source) => source !== null)
@@ -123,12 +127,16 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
   /** The people with their ids, which the model needs to suggest a change to one of them. */
   const rosterWithIds = (): string => group.map((person) => `${peopleForModel([person])} [id: ${person.id}]`).join('\n')
   const system = async (): Promise<ChatMessage> => {
-    const books = [...(library ? await library.listBooks().catch(() => []) : []), ...(documents?.books() ?? [])]
+    const installed = await readContext(library && (() => library.listBooks()), 'Library', warn)
+    const docs = await readContext(documents && (async () => documents.books()), 'Documents', warn)
+    const books = [...(installed ?? []), ...(docs ?? [])]
     const where = home()
     // The person's home conditions are put in front of the model for every question.
     const local = where && conditions ? `${where.name}\n${conditions(where.lat, where.lon, now(), unitsNow)}` : where ? `${where.name} (${where.lat.toFixed(4)}, ${where.lon.toFixed(4)})` : null
-    const saved = plans ? await plans.list().catch(() => []) : null
-    const base = systemPrompt(books, now(), local, inventory ? stock.length : null, saved, people ? rosterWithIds() : null, routes !== null, (await coverage()).name, unitsNow)
+    const saved = await readContext(options.readPlanList ?? (plans && (() => plans.list())), 'Plans', warn)
+    const availablePeople = people && !unavailable.includes('People')
+    const prompt = systemPrompt(books, now(), local, inventory && stock ? stock.length : null, saved, availablePeople ? rosterWithIds() : null, routes !== null, (await coverage()).name, unitsNow)
+    const base = unavailable.length === 0 ? prompt : prompt + `\nUnavailable records: ${unavailable.join(', ')}. Do not infer quantities, availability, assignments or needs. Ask the user to verify offline.`
     return { role: 'system', content: protocol === 'json' && hasTools ? `${base}\n\n${jsonToolInstructions(definitions)}` : base }
   }
 
@@ -275,8 +283,10 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
   }
 
   const send = async (question: string, emit: (event: AskEvent) => void, signal: AbortSignal): Promise<Answer> => {
-    stock = inventory ? await inventory().catch(() => []) : []
-    group = people ? await people().catch(() => []) : []
+    sources.beginTurn()
+    unavailable = []
+    stock = inventory ? await readContext(inventory, 'Supplies', warn) : []
+    group = await readContext(people, 'People', warn) ?? []
     unitsNow = await readUnits().catch(() => 'metric' as const)
     const toolBlocks: Block[] = []
     const turn: ChatMessage[] = [{ role: 'user', content: question }]
@@ -286,11 +296,13 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
     let lookedUp = false
     if (position) {
       const facts: string[] = []
-      if (conditions) {
-        facts.push(conditions(position.lat, position.lon, now(), unitsNow))
+      const local = conditions?.(position.lat, position.lon, now(), unitsNow)
+      if (conditions && !usableCondition(local ?? '')) warn('Conditions')
+      if (local && usableCondition(local)) {
+        facts.push(local)
         emit({ type: 'activity', text: `Checked conditions at ${position.lat.toFixed(2)}, ${position.lon.toFixed(2)} for ${now().toISOString().slice(0, 10)}` })
       }
-      const around = nearby ? await nearby(position.lat, position.lon, 3, undefined, unitsNow).catch(() => null) : null
+      const around = await readContext(nearby && (() => nearby(position.lat, position.lon, 3, undefined, unitsNow)), 'Nearby places', warn)
       if (around) {
         facts.push(around)
         emit({ type: 'activity', text: `Looked at the map within 3 km of ${position.lat.toFixed(2)}, ${position.lon.toFixed(2)}` })
@@ -302,6 +314,8 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
     }
     const budgetChars = (numCtx - ANSWER_RESERVE_TOKENS) * CHARS_PER_TOKEN
     let systemMessage = await system()
+    const householdOK = stock !== null && !unavailable.includes('People') && !unavailable.includes('Plans')
+    if (unavailable.length) emit({ type: 'activity', text: `Could not read ${unavailable.join(', ')}. Check these records manually.` })
     const messages = (): ChatMessage[] => [systemMessage, ...history, ...turn]
     const toolResults = new Set<ChatMessage>()
     const context: ToolContext | null = hasTools
@@ -315,10 +329,10 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
           nearby,
           locations,
           salvage,
-          people: people ? group : null,
-          inventory,
+          people: people && !unavailable.includes('People') ? group : null,
+          inventory: stock ? inventory : null,
           proposals,
-          plans,
+          plans: householdOK ? plans : null,
           routes,
           units: unitsNow,
           sources,
@@ -328,6 +342,7 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
         }
       : null
 
+    let attemptedWrite = false
     let grounded = lookedUp
     let answerText = ''
     let finalParts: [number, Part][] = []
@@ -369,6 +384,7 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
       const calls = protocol === 'json' ? result.toolCalls.slice(0, 1) : result.toolCalls
       turn.push(toolCallMessage(protocol, result.content, calls))
       for (const call of calls) {
+        if (call.function.name.startsWith('propose_')) attemptedWrite = true
         const outcome = await runTool(call, context, emit)
         grounded = grounded || outcome.foundMaterial
         if ('blocks' in outcome && outcome.blocks) toolBlocks.push(...outcome.blocks)
@@ -386,6 +402,7 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
     // The answer is on screen from here on, so it is remembered even if what follows is stopped.
     commit()
 
+    if (!finalParts.length && answerText) finalParts = [[0, { kind: 'text', markdown: answerText }]]
     let settled = await settleBlocks(finalParts, emit, signal)
     let nextIndex = (settled.at(-1)?.[0] ?? -1) + 1
     const append = (block: Block): void => {
@@ -408,20 +425,20 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
     }
 
     // "What am I missing?" is always answered with a list the app has checked against the inventory.
-    if (inventory && isSuppliesQuestion(question) && answerText !== '' && !settled.some(([, block]) => block.type === 'supplies')) {
+    if (inventory && stock && isSuppliesQuestion(question) && answerText !== '' && !settled.some(([, block]) => block.type === 'supplies')) {
       const supplies = await suppliesFor(messages(), signal)
       if (supplies) append(supplies)
     }
 
     // A request for a plan always ends with one to accept, built on the looked-up conditions and the inventory.
     // This holds even when the model's own answer came back empty.
-    if (plans && proposals && isPlanRequest(question, position !== null) && !toolBlocks.some((block) => block.type === 'proposal' && block.proposal.kind === 'plan')) {
+    if (householdOK && plans && proposals && isPlanRequest(question, position !== null) && !toolBlocks.some((block) => block.type === 'proposal' && block.proposal.kind === 'plan')) {
       const proposed = await planFor(messages(), signal)
       if (proposed) toolBlocks.push(proposed)
     }
 
     // Someone joining or leaving always ends with a change to accept: the model saying "added" changes nothing.
-    if (people && proposals && isPeopleChangeRequest(question) && !toolBlocks.some((block) => block.type === 'proposal' && block.proposal.kind === 'people')) {
+    if (!unavailable.includes('People') && people && proposals && isPeopleChangeRequest(question) && !toolBlocks.some((block) => block.type === 'proposal' && block.proposal.kind === 'people')) {
       const suggested = await peopleChangeFor(messages(), signal)
       if (suggested) toolBlocks.push(suggested)
     }
@@ -453,8 +470,9 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
       }
     }
     // "What can I make?" always gets the list the app worked out from the inventory and the owned objects.
-    if (salvage && inventory && isMakeQuestion(question) && ![...toolBlocks, ...settled.map(([, block]) => block)].some((block) => block.type === 'recipes')) {
-      const recipes = whatCanBeMade(salvage.recipes, stock, await salvage.owned().catch(() => []), salvage.classes, now())
+    if (stock && salvage && inventory && isMakeQuestion(question) && ![...toolBlocks, ...settled.map(([, block]) => block)].some((block) => block.type === 'recipes')) {
+      const owned = await readContext(() => salvage.owned(), 'Equipment', warn)
+      const recipes = owned ? whatCanBeMade(salvage.recipes, stock, owned, salvage.classes, now()) : []
       if (recipes.length > 0) toolBlocks.push({ type: 'recipes', recipes })
     }
 
@@ -465,7 +483,14 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
     const blockRefs = blocksSoFar.flatMap((block) =>
       block.type === 'steps' ? block.steps.flatMap((step) => [...step.cite, ...citedRefs(step.instruction)]) : block.type === 'text' ? citedRefs(block.markdown) : [],
     )
-    const cited = [...new Set([...citedRefs(answerText), ...blockRefs])].flatMap((ref) => sources.get(ref) ?? [])
+    const { cited, current, archived, missing, medicalUnsourced, canUseLookup } = assessCitations(question, blockRefs, sources)
+    const proposalsShown = blocksSoFar.flatMap(block => block.type === 'proposal' ? [block.proposal.kind] : [])
+    const changeClaim = /\b(?:i(?:'ve| have)?|plan|record|note|inventory|roster|list|pin) (?:was |has been )?(?:saved|updated|recorded|added|deleted|removed)\b/i.test(answerText)
+    const failed = [
+      ...(isPlanRequest(question, position !== null) && !proposalsShown.includes('plan') ? ['plan'] : []),
+      ...(isPeopleChangeRequest(question) && !proposalsShown.includes('people') ? ['people'] : []),
+    ]
+    if ((attemptedWrite || changeClaim) && !failed.length && !proposalsShown.length) failed.push('other')
     // The sources list is built by the app from what the tools returned, never written by the model.
     if (cited.length > 0) append({ type: 'sources', sources: cited })
 
@@ -473,8 +498,9 @@ export function createConversation(options: AgentOptions, restored?: Conversatio
       text: answerText,
       blocks: settled.map(([, block]) => block),
       sources: cited,
-      grounded,
-      medicalUnsourced: isMedicalQuestion(question) && !cited.some((source) => isMedicalTopic(source.topic)),
+      grounded: grounded && canUseLookup,
+      medicalUnsourced,
+      evidence: { checkedAt: now().toISOString(), current, archived, missing, unavailable, failed },
     }
     emit({ type: 'done', answer })
     return answer

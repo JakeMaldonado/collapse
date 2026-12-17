@@ -1,3 +1,4 @@
+import { inaccessible } from './inventoryLocations'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'yaml'
@@ -130,9 +131,9 @@ interface Available {
  */
 export function whatCanBeMade(recipes: readonly Recipe[], inventory: readonly InventoryItem[], objects: readonly OwnedObject[], classes: readonly ObjectClass[], today: Date): RecipeStatus[] {
   const stock: Available[] = inventory
-    .filter((item) => item.quantity > 0 && item.condition !== 'damaged' && expiryStatus(item.expiry, today) !== 'expired')
+    .filter((item) => !inaccessible(item.location) && item.quantity > 0 && item.condition !== 'damaged' && expiryStatus(item.expiry, today) !== 'expired')
     .map((item) => ({ label: item.name, names: [item.name] }))
-  const parts: Available[] = objects.flatMap((object) => {
+  const parts: Available[] = objects.filter(object => !inaccessible(object.location)).flatMap((object) => {
     const breakdown = breakdownOfOwned(object, classes)
     return (breakdown?.components ?? []).filter((component) => !component.removed).map((component) => ({ label: `${component.name} (in your ${object.name})`, names: [component.name, component.material] }))
   })

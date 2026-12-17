@@ -134,6 +134,15 @@ export interface SourceRef {
 }
 
 export interface Answer {
+  /** Local provenance captured at answer time. Absent on cloud and legacy turns. */
+  readonly evidence?: {
+    readonly checkedAt: string
+    readonly current: readonly number[]
+    readonly archived: readonly number[]
+    readonly missing: readonly number[]
+    readonly unavailable: readonly string[]
+    readonly failed: readonly string[]
+  }
   readonly provider?: 'claude' | 'fallback'
   /** The answer exactly as the model wrote it. */
   readonly text: string

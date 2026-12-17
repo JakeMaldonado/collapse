@@ -1,22 +1,41 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { cardMatches, REGION_IDS, REGION_LABELS, SEASON_IDS, type FieldCard, type FieldGuideTopic } from '../../../shared/fieldGuideTypes'
+import { goTo } from '../nav'
+import { containsAll, requestReference } from '../keywordSearch'
 import { renderMarkdown } from '../markdown'
 
 const topics = ref<FieldGuideTopic[]>([])
 const loaded = ref(false)
 const region = ref('')
+const query = ref('')
+const failed = ref(false)
 const season = ref('')
 const openTopic = ref<string | null>(null)
 const openCard = ref<FieldCard | null>(null)
 
-onMounted(async () => {
-  topics.value = await window.lbc.getFieldGuide()
-  loaded.value = true
-})
+async function loadGuide(): Promise<void> {
+  failed.value = false
+  try {
+    topics.value = await window.lbc.getFieldGuide()
+    loaded.value = true
+  } catch {
+    failed.value = true
+  }
+}
+onMounted(loadGuide)
+
+function findSource(source: string): void {
+  requestReference(source)
+  goTo('library')
+}
 
 /** Each topic with only the cards that apply to the chosen region and season. */
-const shown = computed(() => topics.value.map((topic) => ({ ...topic, cards: topic.cards.filter((card) => cardMatches(card, region.value, season.value)) })))
+const shown = computed(() => topics.value.map(topic => ({
+  ...topic,
+  cards: topic.cards.filter(card => cardMatches(card, region.value, season.value)
+    && containsAll(query.value, topic.label, card.title, card.body, ...card.sources)),
+})).filter(topic => !query.value.trim() || topic.cards.length > 0))
 const cardCount = computed(() => shown.value.reduce((sum, topic) => sum + topic.cards.length, 0))
 const totalCards = computed(() => topics.value.reduce((sum, topic) => sum + topic.cards.length, 0))
 const label = (values: readonly string[], names: Record<string, string>, all: string): string => (values.includes('all') ? all : values.map((value) => names[value] ?? value).join(', '))
@@ -40,8 +59,12 @@ const SEASON_LABELS: Record<string, string> = { winter: 'Winter', spring: 'Sprin
         <div class="prose" v-html="renderMarkdown(openCard.body)"></div>
         <footer class="sources">
           <h2>Sources</h2>
+          <p class="muted">Search installed books and documents for these references. Some may be missing from this Mac.</p>
           <ul>
-            <li v-for="(source, index) in openCard.sources" :key="index" data-card-source>{{ source }}</li>
+            <li v-for="(source, index) in openCard.sources" :key="index">
+              <span data-card-source>{{ source }}</span>
+              <button type="button" class="btn small quiet" data-source-lookup :aria-label="`Find ${source} in Library`" @click="findSource(source)">Find in Library</button>
+            </li>
           </ul>
         </footer>
       </article>
@@ -54,7 +77,11 @@ const SEASON_LABELS: Record<string, string> = { winter: 'Winter', spring: 'Sprin
           <p class="lead">Short cards for Canadian conditions, by topic. Each one names its sources.</p>
         </div>
       </header>
+      <p v-if="failed" class="notice warn" role="alert">Guide unavailable. <button class="btn small" @click="loadGuide">Try again</button></p>
       <div class="card filters">
+        <label class="label filter">Find a card
+          <input type="search" v-model="query" class="field" placeholder="Title, topic or words" data-guide-search />
+        </label>
         <label class="label filter">Region
           <select v-model="region" class="field" data-filter-region>
             <option value="">Anywhere in Canada</option>
@@ -71,6 +98,7 @@ const SEASON_LABELS: Record<string, string> = { winter: 'Winter', spring: 'Sprin
       </div>
       <div v-if="loaded && totalCards === 0" class="empty">No cards have been written yet.</div>
 
+      <p v-if="loaded && totalCards && !cardCount" class="notice">No card matches these filters.</p>
       <section v-for="topic in shown" :key="topic.id" class="card flush topic" :data-topic="topic.id">
         <button type="button" class="topic-head" :aria-expanded="openTopic === topic.id" data-topic-toggle @click="openTopic = openTopic === topic.id ? null : topic.id">
           <span class="topic-name">{{ topic.label }}</span>
@@ -84,7 +112,7 @@ const SEASON_LABELS: Record<string, string> = { winter: 'Winter', spring: 'Sprin
           </button>
         </div>
         <div v-if="openTopic === topic.id" class="topic-sources" data-topic-sources>
-          <p v-if="topic.sources.length === 0" class="muted">No library pack or document is filed under this topic. It is covered by the general encyclopedias.</p>
+          <p v-if="topic.sources.length === 0" class="muted">No library pack or document is filed under this topic. Check Library for any installed references.</p>
           <ul v-else>
             <li v-for="(source, index) in topic.sources" :key="index" :data-source-installed="source.installed">
               {{ source.title }}

@@ -3,6 +3,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { AddedDocument, ContentReport, HelperReport, PackReport, Tier } from '../../../shared/types'
 import { topicLabel } from '../../../shared/topics'
 import { gb } from '../format'
+import ReadinessDrill from '../components/ReadinessDrill.vue'
+import RecordsRecovery from '../components/RecordsRecovery.vue'
+
+const copying = ref(false)
 
 const folderProblem = ref<string | null>(null)
 /** Asks for another data folder. When one is chosen the app restarts on it. */
@@ -95,6 +99,15 @@ onUnmounted(() => unsubscribe?.())
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
 
     <p v-if="content?.problem" class="notice bad" role="alert">{{ content.problem }}</p>
+    <div class="stack">
+      <ReadinessDrill />
+      <RecordsRecovery @busy="copying = $event" />
+    </div>
+    <p class="path muted">
+      <span v-if="content">Stored in <code>{{ content.dataDir }}</code></span>
+      <button type="button" class="btn small" data-change-folder :disabled="copying" @click="changeFolder">Change folder…</button>
+    </p>
+    <p v-if="folderProblem" class="notice bad" role="alert" data-folder-problem>{{ folderProblem }}</p>
     <h2>Offline tools</h2>
     <div class="grid">
       <article v-for="helper in health" :key="helper.name" class="card" :data-helper="helper.name" :data-state="helper.state">
@@ -117,12 +130,7 @@ onUnmounted(() => unsubscribe?.())
         <div class="card stat"><span class="label">Library on disk</span><span class="value">{{ gb(content.usedBytes) }}</span></div>
         <div class="card stat"><span class="label">Free space</span><span class="value">{{ content.freeBytes === null ? 'Unknown' : gb(content.freeBytes) }}</span></div>
       </div>
-      <p class="path muted">
-        Stored in <code>{{ content.dataDir }}</code>
-        <button type="button" class="btn small" data-change-folder @click="changeFolder">Change folder…</button>
-      </p>
-      <p v-if="folderProblem" class="notice bad" role="alert" data-folder-problem>{{ folderProblem }}</p>
-      <p v-if="!content.problem && !content.installedTier" class="notice warn">Nothing is installed yet. Run <code>scripts/setup install --tier lean</code></p>
+      <p v-if="!content.problem && !content.installedTier" class="notice warn">No library tier selected. Use Options → Open setup to choose downloads while online.</p>
 
       <section v-if="content.documents.length" class="card flush" data-documents>
         <div class="card-head">
@@ -180,7 +188,7 @@ onUnmounted(() => unsubscribe?.())
 .stat { display: flex; flex-direction: column; gap: 2px; }
 .stat .label { font-size: var(--text-xs); color: var(--muted); }
 .stat .value { font-size: var(--text-2xl); font-weight: 650; letter-spacing: -0.01em; }
-.path { margin-top: 14px; font-size: var(--text-s); }
+.path { overflow-wrap: anywhere; margin-top: 14px; font-size: var(--text-s); }
 .path .btn { margin-left: 8px; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .card-head .card-title { margin: 0; }

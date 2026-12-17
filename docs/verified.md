@@ -730,3 +730,11 @@ No Worker was deployed. Real Keychain behavior across signed updates, two physic
 The hosted relay now partitions new groups without an application-wide group quota. Existing groups keep their keys and storage. In Miniflare, concurrent registrations crossed the former threshold, while the 12-per-minute global burst limit still blocked an extra registration. Further tests covered old and retired groups, isolation, signed read replay after restart, renewal, expiration batches and memory reservations. Routine polling changed a single logical SQLite row in the local measurement. This is not a measurement of provider billing.
 
 The desktop and relay type checks passed alongside 699 desktop and 45 relay tests with external traffic blocked. An isolated Electron profile reached Public relay with sync off. After the reviewed bundle was deployed, a disposable group created before the update completed signed reads, a write and an unchanged poll. Two new synthetic groups exercised pairing and catch-up. Both revoked and cross-group reads returned 403. No personal profile was enrolled. Large-scale usage, long-term live expiry, and provider charges remain unmeasured.
+
+## Offline household rehearsal · 0.2.0 · 2026-12-17
+
+On an Apple Silicon Mac, type checks and 762 desktop tests passed. The local relay suite passed 45 tests. The command-line suites ran with external outbound connections denied and local IPC and loopback available.
+
+The native Electron rehearsal used temporary profiles, an empty model list and network guards. With no packs, it created a plan for two participants without Ask, rejected a water filter as a source of litres, checked handout omissions, produced a PDF, completed a task, flagged a changed dependency, exercised Reserve, and backed up and restored records in a separate location. Restart recovered a note draft and retained plan progress with malformed inventory. Light and dark windows were inspected. A separate provisioned profile opened a local book and map with Reserve on.
+
+These checks did not use a live cloud model, a real household or a physical printer. They did not measure battery savings, exercise a physical power cut, test VoiceOver or certify every route, book or answer. Follow the [offline rehearsal](SETUP.md#offline-rehearsal) on each intended device.

@@ -70,6 +70,8 @@ export interface MapBlock {
 
 /** One line of a supplies list, with how far the inventory covers it. The cover is worked out by the app. */
 export interface SupplyLine {
+  /** Explicit allocation for the current list. Older conversations store only possible matches. */
+  readonly check?: import('../inventory').Coverage & { readonly review: readonly string[] }
   readonly name: string
   readonly quantity: number | null
   readonly unit: string
@@ -126,6 +128,7 @@ export interface RecipesBlock {
 
 /** One change inside a proposal: a line the person can read, and the payload applied if they accept. */
 export interface ProposalChange {
+  readonly previous?: string
   readonly label: string
   readonly detail: string
   readonly payload: unknown

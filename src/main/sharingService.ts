@@ -76,25 +76,30 @@ export function createSharingService({ settings, planStore, onChanged }: Sharing
   const savePlan = (proposal: Plan, ensureFresh?: () => void): Promise<void> =>
     withLock(async () => {
       ensureFresh?.()
-      const current = await planStore.find(proposal.id)
-      if (!current) {
-        if (proposal.shared || proposal.revision || proposal.phases.some(phase => phase.id)) {
-          throw new Error('This plan was removed. Ask for a new plan.')
-        }
-        await planStore.save({ ...proposal, phases: proposal.phases.map(phase => ({ ...phase, id: randomUUID() })) })
-        return
-      }
-      if (revisionOrder(current, proposal) !== 'equal') throw new Error('The plan changed. Ask for a fresh revision.')
-      const revision = await nextRevision(planStore.directory, current)
-      const merged = newerWithTicks({ ...proposal, revision }, current)
-      const updated = await planStore.save({
-        ...merged, shared: current.shared, unshared: current.unshared, shareId: current.shareId,
-        syncFolder: current.syncFolder, syncPending: current.shared || current.syncPending,
-        syncIssue: current.syncIssue, syncedAt: current.syncedAt,
-      })
-      await publishSafely(updated)
-      onChanged()
+      await savePlanUnlocked(proposal)
     })
+
+  /** For callers already inside withLock, after a fresh read of the plan. */
+  async function savePlanUnlocked(proposal: Plan): Promise<void> {
+    const current = await planStore.find(proposal.id)
+    if (!current) {
+      if (proposal.shared || proposal.revision || proposal.phases.some(phase => phase.id)) {
+        throw new Error('This plan was removed. Ask for a new plan.')
+      }
+      await planStore.save({ ...proposal, phases: proposal.phases.map(phase => ({ ...phase, id: randomUUID() })) })
+      return
+    }
+    if (revisionOrder(current, proposal) !== 'equal') throw new Error('The plan changed. Ask for a fresh revision.')
+    const revision = await nextRevision(planStore.directory, current)
+    const merged = newerWithTicks({ ...proposal, revision }, current)
+    const updated = await planStore.save({
+      ...merged, shared: current.shared, unshared: current.unshared, shareId: current.shareId,
+      syncFolder: current.syncFolder, syncPending: current.shared || current.syncPending,
+      syncIssue: current.syncIssue, syncedAt: current.syncedAt,
+    })
+    await publishSafely(updated)
+    onChanged()
+  }
 
   const setShared = (id: string, shared: boolean, ensureFresh?: () => void): Promise<void> =>
     withLock(async () => {
@@ -133,5 +138,5 @@ export function createSharingService({ settings, planStore, onChanged }: Sharing
     return syncSettingsOf(next)
   }
 
-  return { restart, stop, withLock, savePlan, setTaskDone, setShared, removePlan, chooseFolder, setDeviceName }
+  return { restart, stop, withLock, savePlan, savePlanUnlocked, setTaskDone, setShared, removePlan, chooseFolder, setDeviceName }
 }

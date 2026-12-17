@@ -27,6 +27,11 @@ const sourceSchema = z.looseObject({
   passage: z.string(),
 })
 const answerSchema = z.object({
+  evidence: z.object({
+    checkedAt: z.iso.datetime(),
+    current: z.array(z.number().int()), archived: z.array(z.number().int()), missing: z.array(z.number()),
+    unavailable: z.array(z.string()), failed: z.array(z.string()),
+  }).optional(),
   provider: z.enum(['claude', 'fallback']).optional(),
   text: z.string(),
   blocks: z.array(blockSchema),

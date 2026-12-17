@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { checkedSupplies } from '../../../shared/inventoryAllocation'
 import type { SuppliesBlock, SupplyLine } from '../../../shared/blocks/types'
 
 const STATUS_LABEL: Record<SupplyLine['status'], string> = { missing: 'Missing', partial: 'Not enough', substitute: 'Have a substitute', have: 'Have' }
@@ -9,8 +10,10 @@ const props = defineProps<{ block: SuppliesBlock }>()
 const showCovered = ref(false)
 
 /** What is still to get: missing, short, or only covered by a stand-in. */
-const toGet = computed(() => props.block.lines.filter((line) => line.status !== 'have'))
-const covered = computed(() => props.block.lines.filter((line) => line.status === 'have'))
+const legacy = computed(() => props.block.lines.some(line => !line.check))
+const lines = computed(() => checkedSupplies(props.block.lines))
+const toGet = computed(() => lines.value.filter((line) => line.status !== 'have'))
+const covered = computed(() => lines.value.filter((line) => line.status === 'have'))
 const amount = (quantity: number | null, unit: string): string => (quantity === null ? '' : `${quantity}${unit ? ` ${unit}` : ''}`)
 </script>
 
@@ -18,9 +21,11 @@ const amount = (quantity: number | null, unit: string): string => (quantity === 
   <section class="supplies card flush" data-block="supplies">
     <header class="head">
       <span class="title">{{ block.title || 'Supplies' }}</span>
-      <span class="count" data-supplies-count>{{ toGet.length }} to get · {{ covered.length }} already have</span>
+      <span class="count" data-supplies-count>{{ toGet.length }} {{ legacy ? 'to get' : 'to resolve' }} · {{ covered.length }} {{ legacy ? 'already have' : 'covered' }}</span>
     </header>
-    <p v-if="toGet.length === 0" class="all-set" data-supplies-all-set>Your supplies already cover everything on this list.</p>
+    <p v-if="legacy" class="notice warn">Archived estimate only. Recheck stock before relying on these old matches.</p>
+    <p v-else class="basis">Counts exact items in good or new condition, once per list. Confirm you can reach the listed locations. The list does not reserve stock across plans.</p>
+    <p v-if="toGet.length === 0" class="all-set" data-supplies-all-set>{{ legacy ? 'Your supplies already cover everything on this list.' : 'Recorded quantities match this list.' }}</p>
     <table v-else>
       <thead>
         <tr><th>Item</th><th>Need</th><th>Have</th><th>Still to get</th></tr>
@@ -30,14 +35,16 @@ const amount = (quantity: number | null, unit: string): string => (quantity === 
           <td>
             <span class="name">{{ line.name }}</span>
             <span class="chip" :class="line.priority">{{ PRIORITY_LABEL[line.priority] }}</span>
-            <span class="chip" :class="line.status">{{ STATUS_LABEL[line.status] }}</span>
+            <span class="chip" :class="line.status">{{ line.check && line.missingQuantity === null ? 'Check amount' : STATUS_LABEL[line.status] }}</span>
+            <p v-if="line.check && line.matched.length" class="why">Counted · {{ line.matched.join(', ') }}</p>
+            <p v-for="(hint, n) in line.check?.review" :key="n" class="why review">Excluded · {{ hint }}</p>
             <p v-if="line.why" class="why">{{ line.why }}</p>
             <p v-if="line.status === 'substitute'" class="why" data-substitute-have>You have {{ line.matched.join(', ') }}, which can stand in.</p>
-            <p v-else-if="line.substitutes.length" class="why">Could substitute: {{ line.substitutes.join('; ') }}</p>
+            <p v-else-if="line.substitutes.length" class="why">{{ line.check ? 'Check suitability · ' : 'Could substitute: ' }}{{ line.substitutes.join('; ') }}</p>
           </td>
           <td class="num">{{ amount(line.quantity, line.unit) || '—' }}</td>
           <td class="num">{{ line.status === 'substitute' ? 'substitute' : amount(line.haveQuantity, line.unit) || '0' }}</td>
-          <td class="num missing">{{ line.status === 'substitute' ? '—' : amount(line.missingQuantity, line.unit) || 'yes' }}</td>
+          <td class="num missing">{{ line.status === 'substitute' ? '—' : amount(line.missingQuantity, line.unit) || 'Check' }}</td>
         </tr>
       </tbody>
     </table>
@@ -58,6 +65,11 @@ const amount = (quantity: number | null, unit: string): string => (quantity === 
 </template>
 
 <style scoped>
+.supplies { overflow-x: auto; }
+.basis { padding: 10px 16px; color: var(--muted); font-size: var(--text-xs); }
+td:first-child { min-width: 160px; overflow-wrap: anywhere; }
+.why.review { color: var(--warn); }
+
 .head { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; background: var(--panel-2); }
 .title { font-weight: 650; }
 .count { color: var(--muted); font-size: var(--text-xs); }

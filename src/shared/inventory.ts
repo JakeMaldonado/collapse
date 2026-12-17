@@ -27,10 +27,19 @@ export const EXPIRY_WARNING_DAYS = 30
 const DAY_MS = 86_400_000
 export type ExpiryStatus = 'none' | 'ok' | 'soon' | 'expired'
 
+/** Use a local calendar day. Subtract UTC day ordinals so DST cannot change a day count. */
+export function validExpiry(value: string): boolean {
+  if (value === '') return true
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(date.valueOf()) && date.toISOString().startsWith(value)
+}
+
 /** Whether an item has expired, will within 30 days, or is fine. */
 export function expiryStatus(expiry: string, today: Date): ExpiryStatus {
   if (expiry === '') return 'none'
-  const days = Math.floor((Date.parse(`${expiry}T00:00:00Z`) - Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())) / DAY_MS)
+  if (!validExpiry(expiry)) return 'expired'
+  const days = Math.floor((Date.parse(`${expiry}T00:00:00Z`) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / DAY_MS)
   return days < 0 ? 'expired' : days <= EXPIRY_WARNING_DAYS ? 'soon' : 'ok'
 }
 
@@ -89,8 +98,8 @@ const sameUnit = (a: string, b: string): boolean => keywords(a).join(' ') === ke
 const usable = (item: InventoryItem, today: Date): boolean => item.quantity > 0 && item.condition !== 'damaged' && expiryStatus(item.expiry, today) !== 'expired'
 
 /**
- * Works out, in code rather than by the model, how far the inventory covers a need. Damaged and
- * expired items do not count. Quantities are compared only when the units agree.
+ * Legacy fuzzy candidate search. This cannot establish quantities or allocate lots.
+ * For all plan and shopping decisions use allocateSupplies and checkedSupplies instead.
  */
 export function coverage(need: Need, inventory: readonly InventoryItem[], today: Date): Coverage {
   const stock = inventory.filter((item) => usable(item, today))

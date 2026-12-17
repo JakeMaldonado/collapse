@@ -26,8 +26,11 @@ export const personInput = personFields.extend({
   notes: personFields.shape.notes.default(''),
 })
 
+const addedPerson=personInput.refine(person=>
+  person.age===null || person.age>=18 || person.capacity!=='full',
+  'Confirm a limited role or care with a caregiver before adding a minor.')
 export const peopleChange = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('add'), person: personInput }),
+  z.object({ op: z.literal('add'), person: addedPerson }),
   z.object({ op: z.literal('update'), id: z.string().min(1), person: personFields.partial() }),
   z.object({ op: z.literal('remove'), id: z.string().min(1) }),
 ])

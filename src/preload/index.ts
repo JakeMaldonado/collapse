@@ -4,6 +4,18 @@ import type { Units } from '../shared/units'
 import { CHANNELS, type LbcApi } from './api'
 
 const api: LbcApi = {
+  delivery:()=>ipcRenderer.invoke(CHANNELS.delivery),
+  onIncomplete:listener=>{
+    const receive=(_event:IpcRendererEvent,text:string)=>listener(text)
+    ipcRenderer.on(CHANNELS.incomplete,receive)
+    return ()=>ipcRenderer.removeListener(CHANNELS.incomplete,receive)
+  },
+  household: input=>ipcRenderer.invoke(CHANNELS.household,input),
+  createManualPlan: input=>ipcRenderer.invoke(CHANNELS.createManualPlan,input),
+  copyRecords: input=>ipcRenderer.invoke(CHANNELS.copyRecords,input),
+  printBrief: input=>ipcRenderer.invoke(CHANNELS.printBrief,input),
+  power: input=>ipcRenderer.invoke(CHANNELS.power,input),
+  draft: input=>ipcRenderer.invoke(CHANNELS.draft,input),
   beginView: () => ipcRenderer.send(CHANNELS.beginView),
   onRecordsChanged: (listener) => {
     const handler = (_event: IpcRendererEvent, screens: string[]) => listener(screens)

@@ -8,7 +8,7 @@ import SetupTrail from './SetupTrail.vue'
 import { summarize } from './selection'
 
 const emit = defineEmits<{ sync: []; installed: [] }>()
-const titles = ['Welcome to Collapse', 'Your offline library', 'Where do you need maps?', 'Set up your assistant', 'Review your choices', 'This Mac is ready']
+const titles = ['Welcome to Collapse', 'Your offline library', 'Where do you need maps?', 'Set up your assistant', 'Review your choices', 'Profile saved']
 const REVIEW = 4
 const FINAL = 5
 const POLL_MS = 2000
@@ -105,7 +105,7 @@ watch(step, async () => {
   heading.value?.parentElement?.scrollTo(0,0)
 })
 
-watch(() => visible.value && running.value && step.value === REVIEW, active => {
+watch(() => visible.value && running.value && step.value >= REVIEW, active => {
   clearInterval(timer)
   if (active) timer = setInterval(() => {
     if (!busy.value && !polling) void run({action:'status'}, true)
@@ -158,6 +158,7 @@ defineExpose({ open: () => open() })
               <strong>{{ running ? 'Downloading' : failed ? 'Setup interrupted' : 'Downloads complete' }}</strong>
               <progress v-if="running" aria-label="Installing selections"/>
               <p>{{ info.message }}</p>
+              <button v-if="failed" type="button" class="btn" @click="job=false;step=1">Change downloads</button>
               <p v-if="running">Keep Collapse open. Check progress from Options while you work.</p>
             </div>
             <p v-else-if="summary.requested">Downloads need an internet connection. You can also save your names and get these files later from Options.</p>
@@ -184,6 +185,8 @@ defineExpose({ open: () => open() })
           </template>
           <template v-else>
             <p>Your names are saved. You can return to setup anytime from Options.</p>
+            <p class="notice" :class="{warn:!ready}" data-availability>{{ running ? 'Downloads still running. Keep Collapse open.' : failed ? 'Setup interrupted. Retry from Options when connected.' : ready ? 'Downloads complete. Reopen Collapse and verify them in Content.' : 'Local records are available. No new downloads were completed.' }}</p>
+            <p>Check Content for installed books and maps. Local AI {{ info.chatReady ? 'model detected. Test it in Ask.' : 'model unavailable.' }}</p>
             <div class="sync">
               <div class="row"><AppIcon name="sync"/><strong>Device Sync</strong><span class="chip">Optional</span></div>
               <p>Pair trusted Macs without an account to sync encrypted plans, notes, people, supplies, pins and routes. Conversations stay on this Mac.</p>
